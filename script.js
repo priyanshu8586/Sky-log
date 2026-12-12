@@ -312,7 +312,7 @@ $("search").addEventListener("submit", async (event) => {
 });
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("matches").hidden = true; });
 
-$("locate").addEventListener("click", () => {
+function locate() {
   if (!navigator.geolocation) return setStatus("This browser cannot share location. Search a city instead.");
   $("locate").disabled = true;
   $("matches").hidden = true;
@@ -330,14 +330,18 @@ $("locate").addEventListener("click", () => {
     } catch { /* weather still works without a place name */ }
     if (id !== requestId) return;
     showPlace({ name, region, lat, lon });
-  }, (error) => {
+  }, async (error) => {
     $("locate").disabled = false;
     if (id !== requestId) return;
+    const saved = load("place");
+    if (!data && validPlace(saved)) await showPlace(saved);
     setStatus(error.code === 1
       ? "Location permission is off. Allow it in your browser settings, or search a city."
       : "Could not find your location. Try again, or search a city.");
   }, { timeout: 10000, maximumAge: 5 * 60 * 1000 });
-});
+}
+$("locate").addEventListener("click", locate);
+$("allow").addEventListener("click", () => { $("ask").close(); locate(); });
 
 all("[data-range]").forEach((b) => b.addEventListener("click", () => { range = b.dataset.range; selected = 0; renderTrend(); }));
 all("[data-scroll]").forEach((b) => b.addEventListener("click", () => $("days").scrollBy({ left: Number(b.dataset.scroll) * $("days").clientWidth * 0.8 })));
@@ -379,5 +383,14 @@ document.addEventListener("visibilitychange", refreshIfStale);
 
 render();
 loadPopular();
-const saved = load("place");
-if (validPlace(saved)) showPlace(saved);
+// On open: use the location if already allowed, otherwise ask with a popup
+async function start() {
+  let permission = "prompt";
+  try { permission = (await navigator.permissions.query({ name: "geolocation" })).state; } catch { /* not supported */ }
+  if (navigator.geolocation && permission === "granted") return locate();
+  const saved = load("place");
+  if (navigator.geolocation && permission === "prompt") $("ask").showModal();
+  if (validPlace(saved)) await showPlace(saved);
+  if (permission === "denied") setStatus("Location permission is off. Allow it in your browser settings, or search a city.");
+}
+start();

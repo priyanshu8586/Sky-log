@@ -4,7 +4,7 @@ A real-time weather app built with plain HTML, CSS and JavaScript. No API key, n
 
 ## Features
 
-- Weather for your location or any searched city
+- Asks for location with a popup on open, or search any city
 - Dashboard layout with a hand-drawn scene that follows the live sky (day, night, cloud, rain, snow, storm)
 - Current temperature, feels like and conditions, in °C or °F (wind in km/h or mph)
 - Temperature trend for a day, 7 days or 16 days
