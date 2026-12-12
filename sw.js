@@ -1,6 +1,6 @@
 "use strict";
-const CACHE = "skylog-v1";
-const SHELL = ["./", "index.html", "style.css", "script.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "skylog-v3";
+const SHELL = ["./", "index.html", "style.css?v=3", "script.js?v=3", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,11 +16,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   const ours = url.origin === self.location.origin || url.hostname.startsWith("fonts.g");
   if (event.request.method !== "GET" || !ours) return;
-  event.respondWith(fetch(event.request).then((response) => {
+  // "no-cache" asks the server again instead of trusting the 10 minute browser cache
+  const options = url.origin === self.location.origin ? { cache: "no-cache" } : undefined;
+  event.respondWith(fetch(event.request, options).then((response) => {
     if (response.ok) {
       const copy = response.clone();
       caches.open(CACHE).then((c) => c.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || Response.error())));
+  }).catch(() => caches.match(event.request, { ignoreSearch: event.request.mode === "navigate" }).then((hit) => hit || Response.error())));
 });

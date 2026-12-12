@@ -366,7 +366,10 @@ $("chart").addEventListener("keydown", (event) => {
 function showScreen() {
   const names = [...all(".screen")].map((s) => s.dataset.screen);
   const name = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
-  all(".screen").forEach((s) => { s.hidden = s.dataset.screen !== name; });
+  all(".screen").forEach((s) => {
+    s.hidden = s.dataset.screen !== name;
+    if (!s.hidden) s.scrollTop = 0; // every screen opens fresh from its top
+  });
   all(".side a:not(.logo)").forEach((l) => {
     if (l.hash === "#" + name) l.setAttribute("aria-current", "page");
     else l.removeAttribute("aria-current");
