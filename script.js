@@ -3,6 +3,8 @@
 const $ = (id) => document.getElementById(id);
 const all = (selector) => document.querySelectorAll(selector);
 const REFRESH_MS = 10 * 60 * 1000;
+// True inside the Android APK, which ships these files itself
+const inApp = location.hostname === "appassets.androidplatform.net";
 
 // WMO weather codes: [label, icon, sky]
 const CODES = {
@@ -332,6 +334,7 @@ function locate() {
       region = [geo.principalSubdivision, geo.countryName].filter(Boolean).join(", ");
     } catch { /* weather still works without a place name */ }
     if (id !== requestId) return;
+    store("located", true);
     showPlace({ name, region, lat, lon });
   }, async (error) => {
     $("locate").disabled = false;
@@ -382,7 +385,7 @@ window.addEventListener("hashchange", showScreen);
 // Install as an app
 let installPrompt = null;
 const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-$("install-help").hidden = installed;
+$("install-help").hidden = installed || inApp;
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event;
@@ -397,7 +400,7 @@ $("install").addEventListener("click", async () => {
 });
 window.addEventListener("appinstalled", () => { $("install").hidden = true; $("install-help").hidden = true; });
 
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+if ("serviceWorker" in navigator && location.protocol !== "file:" && !inApp) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* app still works online */ });
 }
 
@@ -430,6 +433,8 @@ loadPopular();
 async function start() {
   let permission = "prompt";
   try { permission = (await navigator.permissions.query({ name: "geolocation" })).state; } catch { /* not supported */ }
+  // the Android WebView does not report a granted permission, so remember it
+  if (inApp && load("located")) permission = "granted";
   if (navigator.geolocation && permission === "granted") return locate();
   const saved = load("place");
   if (navigator.geolocation && permission === "prompt") $("ask").showModal();

@@ -2,6 +2,12 @@
 
 A real-time weather app built with plain HTML, CSS and JavaScript. No API key, no build step.
 
+## Android APK
+
+Download the latest APK from the [Releases](../../releases/latest) page, open it on your phone and allow installation from that source. Android 7.0 or newer.
+
+To build it yourself, see `android/build.sh`. Keep the signing key out of the repository.
+
 ## Install as an app
 
 Open the site over HTTPS (for example GitHub Pages), then:
