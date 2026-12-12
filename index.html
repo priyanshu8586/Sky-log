@@ -3,72 +3,154 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sky Log: live weather for your location</title>
-  <meta name="description" content="Live temperature, rain, wind, air quality and a 7-day forecast for your location or any city.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23152033'/%3E%3Cpath d='M2 11l3-4 3 2 3-5 3 3' fill='none' stroke='%23ff8a5c' stroke-width='1.6'/%3E%3C/svg%3E">
+  <title>Sky Log: live weather around you</title>
+  <meta name="description" content="Live weather, 16-day forecast, temperature trend, map and saved places for any city.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230a111f'/%3E%3Ccircle cx='8' cy='9' r='3' fill='%23f0c57a'/%3E%3Cpath d='M8 2v2M3 5l1.5 1.5M13 5l-1.5 1.5M2 13h12' stroke='%23f0c57a'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <span class="brand">Sky Log</span>
-    <div class="units" role="group" aria-label="Temperature unit">
-      <button type="button" data-unit="c" aria-pressed="true">°C</button>
-      <button type="button" data-unit="f" aria-pressed="false">°F</button>
-    </div>
-  </header>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+    <symbol id="i-night" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-partly" viewBox="0 0 24 24"><path d="M8 3v2M3 8h2M4.5 4.5 6 6M13 6l-1 1M5.500 11a3.500 3.500 0 1 1 5-4"/><path d="M8 20h10a3.500 3.500 0 0 0 0-7 5.500 5.500 0 0 0-10.500 1.500A2.800 2.800 0 0 0 8 20z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19h11a4 4 0 0 0 .5-8A6.500 6.500 0 0 0 6 10.500 4.300 4.300 0 0 0 7 19z"/></symbol>
+    <symbol id="i-fog" viewBox="0 0 24 24"><path d="M4 9h16M2 13h16M6 17h16"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6.500 4.300 4.300 0 0 0 7 15zM8 18l-1 3M13 18l-1 3M18 18l-1 3"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6.500 4.300 4.300 0 0 0 7 15zM8 19h.01M12 21h.01M16 19h.01"/></symbol>
+    <symbol id="i-storm" viewBox="0 0 24 24"><path d="M7 15h2M15 15h2a4 4 0 0 0 .5-8A6 6 0 0 0 6 6.500 4.300 4.300 0 0 0 7 15M13 12l-3 5h4l-3 5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.800-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.200 12 20 12 20z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  </svg>
+
+  <nav class="side" aria-label="Main">
+    <a class="logo" href="#home"><svg><use href="#i-clear"/></svg><span>Sky Log</span></a>
+    <a href="#home" aria-current="true"><svg><use href="#i-home"/></svg>Home</a>
+    <a href="#forecast"><svg><use href="#i-calendar"/></svg>Forecast</a>
+    <a href="#map"><svg><use href="#i-map"/></svg>Map</a>
+    <a href="#favorites"><svg><use href="#i-heart"/></svg>Favorites</a>
+    <button type="button" id="open-settings"><svg><use href="#i-gear"/></svg>Settings</button>
+    <p class="motto">Different skies.<br>Same planet.</p>
+  </nav>
 
   <main>
-    <section class="finder" aria-label="Choose a place">
-      <form id="search" role="search" autocomplete="off">
-        <label for="city" class="sr">City name</label>
-        <input id="city" type="search" placeholder="Search a city" maxlength="80">
-        <button type="submit">Search</button>
-      </form>
-      <button type="button" id="locate" class="ghost">Use my location</button>
-      <ul id="matches" hidden></ul>
+    <header class="hero" id="home">
+      <svg class="scene" id="scene" data-sky="day" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset=".55"/><stop class="s3" offset="1"/></linearGradient>
+          <radialGradient id="halo"><stop offset="0" stop-color="#ffe2ad" stop-opacity=".9"/><stop offset="1" stop-color="#ffb566" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="1200" height="520" fill="url(#sky)"/>
+        <g class="orb"><circle cx="1010" cy="170" r="110" fill="url(#halo)"/><circle class="disc" cx="1010" cy="170" r="30"/></g>
+        <g class="clouds"><path d="M520 120q50-38 110-12 40-40 106-8 62-8 82 30-150 22-298-10zM860 70q40-30 90-8 35-30 90-2 48-4 62 24-120 16-242-14zM300 200q35-24 78-6 30-22 70 2 40-2 50 20-100 12-198-16z"/></g>
+        <path class="far" d="M300 420 470 280l70 55 110-120 95 105 60-45 120 105 120-190 80 85 75-55v300H300z"/>
+        <path class="near" d="M0 430 140 340l110 55 150-85 160 115 140-55 150 70 170-95 180 80v175H0z"/>
+        <path class="lake" d="M0 425h1200v95H0z"/>
+        <path class="glint" d="M960 440h100M940 458h140M975 478h70M990 498h45"/>
+        <path class="shore" d="M700 432q120-45 240-25t260-5v45q-240 18-500-15z"/>
+        <path class="lights" d="M760 430h.1M790 424h.1M815 433h.1M848 418h.1M866 428h.1M905 412h.1M930 425h.1M958 418h.1M1000 430h.1M1045 424h.1M1090 417h.1M1130 426h.1"/>
+        <path class="rain" d="M80 60l-12 40M200 150l-12 40M330 40l-12 40M450 260l-12 40M560 60l-12 40M680 190l-12 40M780 30l-12 40M900 240l-12 40M1000 90l-12 40M1120 200l-12 40M150 300l-12 40M620 320l-12 40M1060 340l-12 40M260 250l-12 40"/>
+        <path class="snow" d="M80 80h.1M210 170h.1M330 60h.1M450 270h.1M560 90h.1M680 200h.1M780 50h.1M900 260h.1M1000 100h.1M1120 220h.1M150 320h.1M620 340h.1M1060 350h.1M260 260h.1"/>
+      </svg>
+
+      <div class="finder">
+        <form id="search" role="search" autocomplete="off">
+          <label for="city" class="sr">Search for a city</label>
+          <svg><use href="#i-search"/></svg>
+          <input id="city" type="search" placeholder="Search for a city" maxlength="80">
+          <button type="submit">Search</button>
+        </form>
+        <button type="button" id="locate"><svg><use href="#i-locate"/></svg>Use my location</button>
+        <ul id="matches" hidden></ul>
+      </div>
       <p id="status" role="status"></p>
-    </section>
 
-    <div id="report" hidden>
-      <section class="now" aria-labelledby="place">
-        <h1 id="place"></h1>
-        <p class="meta" id="stamp"></p>
-        <p class="temp" id="temp"></p>
-        <p class="cond" id="cond"></p>
-        <p class="meta" id="feels"></p>
-      </section>
-
-      <section class="trace" aria-labelledby="trace-h">
-        <h2 id="trace-h">Next 24 hours</h2>
-        <p class="readout" id="readout" aria-live="polite"></p>
-        <div id="chart" tabindex="0" role="group" aria-label="Temperature and rain chance by hour. Use left and right arrow keys."></div>
-        <p class="meta legend"><span class="key line"></span>Temperature <span class="key bar"></span>Chance of rain</p>
-      </section>
-
-      <section class="instruments" aria-label="Current readings">
-        <div class="wind">
-          <svg viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="44"/>
-            <text x="50" y="16">N</text><text x="88" y="53">E</text><text x="50" y="91">S</text><text x="12" y="53">W</text>
-            <g id="needle"><path d="M50 22 L56 54 L50 49 L44 54 Z"/></g>
-          </svg>
-          <div><h2>Wind</h2><p class="big" id="wind"></p><p class="meta" id="winddir"></p></div>
+      <div class="hero-body">
+        <div>
+          <p class="eyebrow">Today's weather</p>
+          <h1>Discover the sky<br>around you</h1>
+          <p class="lead">Live readings, hourly trends and a 16-day outlook for any place.</p>
         </div>
-        <dl id="readings"></dl>
+        <section class="now" aria-live="polite" aria-label="Current weather">
+          <div class="where"><h2 id="place">No place yet</h2><button type="button" id="save-place" aria-pressed="false" disabled><svg><use href="#i-heart"/></svg><span class="sr">Save to favorites</span></button></div>
+          <div class="reading"><svg id="now-icon"><use href="#i-partly"/></svg><p id="temp">--°</p></div>
+          <p id="cond">Search a city to begin</p>
+          <p id="hilo"></p>
+          <p id="stamp"></p>
+        </section>
+      </div>
+    </header>
+
+    <div class="content">
+      <section id="forecast" aria-label="Daily forecast">
+        <div class="rail">
+          <button type="button" class="arrow" data-scroll="-1" aria-label="Scroll days left">‹</button>
+          <ol id="days"></ol>
+          <button type="button" class="arrow" data-scroll="1" aria-label="Scroll days right">›</button>
+        </div>
       </section>
 
-      <section aria-labelledby="week-h">
-        <h2 id="week-h">7 days</h2>
-        <ol id="week"></ol>
+      <div class="grid">
+        <section class="panel trend" aria-labelledby="trend-h">
+          <div class="head"><h2 id="trend-h">Temperature trend</h2>
+            <div class="tabs" role="group" aria-label="Range">
+              <button type="button" data-range="day" aria-pressed="true">Day</button>
+              <button type="button" data-range="7" aria-pressed="false">7 days</button>
+              <button type="button" data-range="16" aria-pressed="false">16 days</button>
+            </div>
+          </div>
+          <p id="readout">The chart appears once a place is loaded.</p>
+          <div id="chart" tabindex="0" role="group" aria-label="Temperature chart. Use left and right arrow keys."></div>
+        </section>
+        <section class="panel" aria-labelledby="details-h">
+          <h2 id="details-h">Weather details</h2>
+          <dl id="details"></dl>
+        </section>
+        <aside class="panel tip" aria-label="Today's tip">
+          <p class="eyebrow">Plan your day</p>
+          <p id="tip">Pick a place and get a tip for today.</p>
+        </aside>
+      </div>
+
+      <section class="panel" id="favorites" aria-labelledby="fav-h">
+        <h2 id="fav-h">Favorites</h2>
+        <p id="no-favs" class="muted">No saved places. Tap the heart next to a place name to save it.</p>
+        <ul id="favs" class="chips"></ul>
       </section>
+
+      <section class="panel" aria-labelledby="pop-h">
+        <h2 id="pop-h">Popular locations</h2>
+        <ul id="popular" class="chips"></ul>
+      </section>
+
+      <section class="panel" id="map" aria-labelledby="map-h">
+        <h2 id="map-h">Map</h2>
+        <p id="no-map" class="muted">The map appears once a place is loaded.</p>
+        <iframe id="frame" title="Map of the selected place" loading="lazy" hidden></iframe>
+      </section>
+
+      <footer>
+        Weather and city search by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Map by <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Readings are model estimates. Your location is sent to Open-Meteo, BigDataCloud and OpenStreetMap to show the weather, place name and map.
+      </footer>
     </div>
   </main>
 
-  <footer class="meta">
-    Data from <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Readings are weather model estimates, not a sensor at your address. Your location is sent to Open-Meteo and BigDataCloud to get the forecast and place name.
-  </footer>
+  <dialog id="settings" aria-labelledby="set-h">
+    <form method="dialog">
+      <h2 id="set-h">Settings</h2>
+      <label>Temperature <select id="unit"><option value="c">Celsius (°C)</option><option value="f">Fahrenheit (°F)</option></select></label>
+      <label>Wind speed <select id="wind-unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
+      <button type="button" id="clear">Clear saved places</button>
+      <button>Done</button>
+    </form>
+  </dialog>
+
   <noscript>Sky Log needs JavaScript to load the weather.</noscript>
   <script src="script.js"></script>
 </body>

@@ -5,12 +5,14 @@ A real-time weather app built with plain HTML, CSS and JavaScript. No API key, n
 ## Features
 
 - Weather for your location or any searched city
-- Current temperature, feels like and conditions, in °C or °F
-- 24-hour temperature and rain-chance chart
-- Wind compass, humidity, pressure, visibility, UV, air quality (AQI, PM2.5), sunrise and sunset
-- 7-day forecast
+- Dashboard layout with a hand-drawn scene that follows the live sky (day, night, cloud, rain, snow, storm)
+- Current temperature, feels like and conditions, in °C or °F (wind in km/h or mph)
+- Temperature trend for a day, 7 days or 16 days
+- Favorites, popular cities and a map
+- Humidity, wind, gusts, pressure, visibility, UV, air quality, sunrise and sunset
+- 16-day forecast
 - Refreshes every 10 minutes while open
-- Dark mode and mobile layout
+- Mobile layout with bottom navigation
 
 ## Run locally
 
@@ -29,12 +31,13 @@ In the repository, open **Settings > Pages**, choose **Deploy from a branch**, s
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page structure |
-| `style.css` | Styles, light and dark themes |
+| `style.css` | Styles and sky themes |
 | `script.js` | API calls, rendering and interactions |
 
 ## Data and privacy
 
 - Forecast, city search and air quality: [Open-Meteo](https://open-meteo.com/) (free API is for non-commercial use)
 - Place name for your coordinates: [BigDataCloud](https://www.bigdatacloud.com/)
+- Map: [OpenStreetMap](https://www.openstreetmap.org/copyright)
 
-Your location is sent to these services to fetch the weather. The selected place and unit are saved in your browser. Readings are weather model estimates.
+Your location is sent to these services to fetch the weather. The selected place, favorites and units are saved in your browser. Readings are weather model estimates.

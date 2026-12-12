@@ -1,46 +1,58 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
+const all = (selector) => document.querySelectorAll(selector);
 const REFRESH_MS = 10 * 60 * 1000;
 
-// WMO weather codes used by Open-Meteo
+// WMO weather codes: [label, icon, sky]
 const CODES = {
-  0: "Clear sky", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast",
-  45: "Fog", 48: "Freezing fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
-  56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
-  66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow",
-  77: "Snow grains", 80: "Light showers", 81: "Showers", 82: "Violent showers",
-  85: "Snow showers", 86: "Heavy snow showers", 95: "Thunderstorm",
-  96: "Thunderstorm with hail", 99: "Thunderstorm with heavy hail",
+  0: ["Clear sky", "clear", "day"], 1: ["Mostly clear", "clear", "day"], 2: ["Partly cloudy", "partly", "day"], 3: ["Overcast", "cloud", "cloud"],
+  45: ["Fog", "fog", "cloud"], 48: ["Freezing fog", "fog", "cloud"],
+  51: ["Light drizzle", "rain", "rain"], 53: ["Drizzle", "rain", "rain"], 55: ["Heavy drizzle", "rain", "rain"],
+  56: ["Freezing drizzle", "rain", "rain"], 57: ["Freezing drizzle", "rain", "rain"],
+  61: ["Light rain", "rain", "rain"], 63: ["Rain", "rain", "rain"], 65: ["Heavy rain", "rain", "rain"],
+  66: ["Freezing rain", "rain", "rain"], 67: ["Freezing rain", "rain", "rain"],
+  71: ["Light snow", "snow", "snow"], 73: ["Snow", "snow", "snow"], 75: ["Heavy snow", "snow", "snow"], 77: ["Snow grains", "snow", "snow"],
+  80: ["Light showers", "rain", "rain"], 81: ["Showers", "rain", "rain"], 82: ["Violent showers", "rain", "rain"],
+  85: ["Snow showers", "snow", "snow"], 86: ["Heavy snow showers", "snow", "snow"],
+  95: ["Thunderstorm", "storm", "storm"], 96: ["Thunderstorm with hail", "storm", "storm"], 99: ["Heavy thunderstorm", "storm", "storm"],
 };
+const describe = (code) => CODES[code] || ["Unknown", "cloud", "cloud"];
+const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 
-// State
-let unit = load("unit") === "f" ? "f" : "c";
-let place = null;
-let data = null;
-let air = null;
-let hours = [];
-let selected = 0;
-let requestId = 0;
-let fetchedAt = 0;
+const POPULAR = [
+  { name: "Delhi", region: "India", lat: 28.61, lon: 77.21 },
+  { name: "Mumbai", region: "India", lat: 19.08, lon: 72.88 },
+  { name: "Tokyo", region: "Japan", lat: 35.68, lon: 139.69 },
+  { name: "London", region: "United Kingdom", lat: 51.51, lon: -0.13 },
+  { name: "New York", region: "United States", lat: 40.71, lon: -74.01 },
+  { name: "Sydney", region: "Australia", lat: -33.87, lon: 151.21 },
+];
 
 function load(key) {
   try { return JSON.parse(localStorage.getItem("skylog." + key)); } catch { return null; }
 }
-function save(key, value) {
+function store(key, value) {
   try { localStorage.setItem("skylog." + key, JSON.stringify(value)); } catch { /* storage blocked */ }
 }
+const validPlace = (p) => p && typeof p.name === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon);
 
-const degrees = (c) => Math.round(unit === "f" ? c * 9 / 5 + 32 : c) + "°";
-const value = (n, suffix) => (n == null ? "Not available" : n + suffix);
-const clock = (iso) => iso.slice(11, 16);
-const dayName = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en", { weekday: "short", day: "numeric", timeZone: "UTC" });
+let unit = load("unit") === "f" ? "f" : "c";
+let windUnit = load("windUnit") === "mph" ? "mph" : "kmh";
+const storedFavs = load("favs");
+let favs = Array.isArray(storedFavs) ? storedFavs.filter(validPlace) : [];
+let place = null, data = null, air = null, popularTemps = [];
+let day = 0, range = "day", points = [], selected = 0;
+let requestId = 0, fetchedAt = 0;
+
+const degrees = (c) => (c == null ? "--°" : Math.round(unit === "f" ? c * 9 / 5 + 32 : c) + "°");
+const speed = (kmh) => Math.round(windUnit === "mph" ? kmh / 1.609344 : kmh) + (windUnit === "mph" ? " mph" : " km/h");
+const clock = (iso) => (iso ? iso.slice(11, 16) : "Not available");
+const dayName = (iso, options = { weekday: "short" }) => new Date(iso + "T12:00:00Z").toLocaleDateString("en", { ...options, timeZone: "UTC" });
 const compass = (deg) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
+const samePlace = (a, b) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
-function setStatus(message, isError = false) {
-  $("status").textContent = message;
-  $("status").classList.toggle("error", isError);
-}
+function setStatus(message) { $("status").textContent = message; }
 
 async function getJSON(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
@@ -54,135 +66,285 @@ async function showPlace(next, quiet = false) {
   const at = `latitude=${next.lat}&longitude=${next.lon}&timezone=auto`;
   try {
     const [forecast, quality] = await Promise.all([
-      getJSON(`https://api.open-meteo.com/v1/forecast?${at}&forecast_days=7` +
+      getJSON(`https://api.open-meteo.com/v1/forecast?${at}&forecast_days=16` +
         "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
         "&hourly=temperature_2m,precipitation_probability,weather_code,visibility" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max"),
-      getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?${at}&current=us_aqi,pm2_5`).catch(() => null),
+      getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?${at}&current=us_aqi`).catch(() => null),
     ]);
-    if (id !== requestId) return; // a newer search replaced this one
-    place = next;
-    data = forecast;
-    air = quality;
-    fetchedAt = Date.now();
-    save("place", place);
+    if (id !== requestId) return; // a newer request replaced this one
+    const moved = !place || !samePlace(place, next);
+    place = next; data = forecast; air = quality; fetchedAt = Date.now();
+    if (moved) { day = 0; selected = 0; }
+    store("place", place);
     render();
+    if (moved) renderMap();
     setStatus("");
   } catch {
     if (id !== requestId) return;
-    setStatus(data
-      ? "Could not update. Showing the last reading. Check your connection and try again."
-      : "Could not load the weather. Check your connection and search again.", true);
+    setStatus(data ? "Could not update. Showing the last reading." : "Could not load the weather. Check your connection and try again.");
   }
 }
 
 function render() {
+  renderPopular();
+  renderFavs();
   if (!data) return;
-  const now = data.current;
-  const daily = data.daily;
+  const now = data.current, daily = data.daily;
+  const [label, symbol, sky] = describe(now.weather_code);
 
-  $("report").hidden = false;
   $("place").textContent = place.name;
-  $("stamp").textContent = `${place.region ? place.region + " · " : ""}Updated ${clock(now.time)} local time`;
   $("temp").textContent = degrees(now.temperature_2m);
-  $("cond").textContent = (CODES[now.weather_code] || "Unknown") + (now.is_day ? "" : ", night");
-  $("feels").textContent = `Feels like ${degrees(now.apparent_temperature)} · High ${degrees(daily.temperature_2m_max[0])}, low ${degrees(daily.temperature_2m_min[0])}`;
+  $("cond").textContent = label + (now.is_day ? "" : ", night");
+  $("hilo").textContent = `High ${degrees(daily.temperature_2m_max[0])} · Low ${degrees(daily.temperature_2m_min[0])}`;
+  $("stamp").textContent = `${place.region ? place.region + " · " : ""}${clock(now.time)} local time`;
+  $("now-icon").innerHTML = `<use href="#i-${!now.is_day && symbol === "clear" ? "night" : symbol}"/>`;
+  $("scene").dataset.sky = !now.is_day && sky === "day" ? "night" : sky;
 
-  $("wind").textContent = Math.round(now.wind_speed_10m) + " km/h";
-  $("winddir").textContent = `From ${compass(now.wind_direction_10m)}, gusts ${Math.round(now.wind_gusts_10m)} km/h`;
-  // the needle points where the wind is blowing to
-  $("needle").style.transform = `rotate(${(now.wind_direction_10m + 180) % 360}deg)`;
-
-  const start = Math.max(0, data.hourly.time.findIndex((t) => t.slice(0, 13) === now.time.slice(0, 13)));
-  hours = data.hourly.time.slice(start, start + 24).map((time, i) => ({
-    time,
-    temp: data.hourly.temperature_2m[start + i],
-    rain: data.hourly.precipitation_probability[start + i],
-    code: data.hourly.weather_code[start + i],
-  }));
-  const visibility = data.hourly.visibility[start];
-
-  const readings = [
-    ["Humidity", value(now.relative_humidity_2m, "%")],
-    ["Rain now", value(now.precipitation, " mm")],
-    ["Pressure", value(Math.round(now.surface_pressure), " hPa")],
-    ["Visibility", value(visibility == null ? null : (visibility / 1000).toFixed(1), " km")],
-    ["UV max today", value(daily.uv_index_max[0], "")],
-    ["Air quality (US)", value(air?.current?.us_aqi, " AQI")],
-    ["PM2.5", value(air?.current?.pm2_5, " µg/m³")],
-    ["Sunrise", value(daily.sunrise[0] && clock(daily.sunrise[0]), "")],
-    ["Sunset", value(daily.sunset[0] && clock(daily.sunset[0]), "")],
-  ];
-  $("readings").replaceChildren(...readings.map(([label, text]) => {
-    const row = document.createElement("div");
-    const dt = document.createElement("dt");
-    const dd = document.createElement("dd");
-    dt.textContent = label;
-    dd.textContent = text;
-    row.append(dt, dd);
-    return row;
-  }));
-
-  const low = Math.min(...daily.temperature_2m_min);
-  const span = Math.max(...daily.temperature_2m_max) - low || 1;
-  $("week").replaceChildren(...daily.time.map((day, i) => {
-    const min = daily.temperature_2m_min[i];
-    const max = daily.temperature_2m_max[i];
+  $("days").replaceChildren(...daily.time.map((date, i) => {
+    const [text, dayIcon] = describe(daily.weather_code[i]);
     const li = document.createElement("li");
-    // every value here is a number or comes from our own tables
-    li.innerHTML = `<span>${i === 0 ? "Today" : dayName(day)}</span>
-      <span>${CODES[daily.weather_code[i]] || "Unknown"}</span>
-      <span class="num pop">${daily.precipitation_probability_max[i] ?? 0}%<span class="sr"> chance of rain</span></span>
-      <span class="range" aria-hidden="true"><i style="left:${(min - low) / span * 100}%;width:${Math.max(4, (max - min) / span * 100)}%"></i></span>
-      <span class="num">${degrees(min)} / ${degrees(max)}</span>`;
+    li.innerHTML = `<button type="button" aria-pressed="${i === day}">${icon(dayIcon)}
+      <span>${i === 0 ? "Today" : dayName(date, { weekday: "short", day: "numeric" })}</span><small>${text}</small>
+      <strong>${degrees(daily.temperature_2m_max[i])}<span>${degrees(daily.temperature_2m_min[i])}</span></strong></button>`;
+    li.firstChild.addEventListener("click", () => {
+      day = i; range = "day"; selected = 0;
+      all("#days button").forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
+      renderTrend();
+    });
     return li;
   }));
 
-  selected = Math.min(selected, hours.length - 1);
-  drawChart();
+  renderDetails();
+  renderTip();
+  renderTrend();
 }
 
-let W = 640;
-const H = 200, PAD = 8;
-const xAt = (i) => PAD + i * (W - 2 * PAD) / Math.max(1, hours.length - 1);
+function currentHourIndex() {
+  const hour = data.current.time.slice(0, 13);
+  return Math.max(0, data.hourly.time.findIndex((t) => t.startsWith(hour)));
+}
 
-function drawChart() {
-  W = $("chart").clientWidth || 640; // 1:1 scale keeps labels readable on phones
-  const temps = hours.map((h) => h.temp);
-  const min = Math.min(...temps), span = Math.max(...temps) - min || 1;
-  const yAt = (t) => 24 + (1 - (t - min) / span) * 104;
+function renderDetails() {
+  const now = data.current, daily = data.daily;
+  const visibility = data.hourly.visibility[currentHourIndex()];
+  const rows = [
+    ["Feels like", degrees(now.apparent_temperature)],
+    ["Humidity", now.relative_humidity_2m + "%"],
+    ["Wind", `${speed(now.wind_speed_10m)} ${compass(now.wind_direction_10m)}`],
+    ["Gusts", speed(now.wind_gusts_10m)],
+    ["UV max today", daily.uv_index_max[0] ?? "Not available"],
+    ["Visibility", visibility == null ? "Not available" : (visibility / 1000).toFixed(1) + " km"],
+    ["Pressure", Math.round(now.surface_pressure) + " hPa"],
+    ["Air quality (US)", air?.current?.us_aqi ?? "Not available"],
+    ["Sunrise", clock(daily.sunrise[0])],
+    ["Sunset", clock(daily.sunset[0])],
+  ];
+  $("details").replaceChildren(...rows.map(([name, value]) => {
+    const row = document.createElement("div");
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = name; dd.textContent = value;
+    row.append(dt, dd);
+    return row;
+  }));
+}
 
-  const grid = hours.map((_, i) => `<line class="grid" x1="${xAt(i)}" x2="${xAt(i)}" y1="0" y2="${H - 24}"/>`).join("") +
-    [0, 44, 88, 132, 176].map((y) => `<line class="grid" x1="${PAD}" x2="${W - PAD}" y1="${y}" y2="${y}"/>`).join("");
-  const bars = hours.map((h, i) => {
-    const height = (h.rain || 0) * 0.4;
-    return `<rect class="rain" x="${xAt(i) - 3}" y="${176 - height}" width="6" height="${height}"/>`;
+function renderTip() {
+  const daily = data.daily;
+  const rain = daily.precipitation_probability_max[0] ?? 0;
+  const aqi = air?.current?.us_aqi;
+  let tip = "A comfortable day to be outside.";
+  if (describe(data.current.weather_code)[2] === "storm") tip = "Thunderstorm now. Stay indoors.";
+  else if (aqi > 150) tip = "Air is unhealthy. Limit time outdoors.";
+  else if (rain >= 50) tip = `${rain}% chance of rain today. Carry an umbrella.`;
+  else if (daily.temperature_2m_max[0] >= 38) tip = "Very hot today. Drink water and avoid the noon sun.";
+  else if (daily.temperature_2m_min[0] <= 12) tip = "Chilly hours ahead. Take a warm layer.";
+  else if (daily.uv_index_max[0] >= 6) tip = "Strong sun today. Use sunscreen.";
+  $("tip").textContent = tip;
+}
+
+const H = 200, LEFT = 36, RIGHT = 12, TOP = 16, BOTTOM = 28;
+let width = 600, yAt = () => 0;
+const xAt = (i) => LEFT + i * (width - LEFT - RIGHT) / Math.max(1, points.length - 1);
+
+function renderTrend() {
+  if (!data) return;
+  all("[data-range]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.range === range)));
+  if (range === "day") {
+    const start = day === 0 ? currentHourIndex() : day * 24;
+    points = data.hourly.time.slice(start, start + 24).map((time, i) => ({
+      label: clock(time),
+      temp: data.hourly.temperature_2m[start + i],
+      text: `${day === 0 ? "" : dayName(data.daily.time[day], { weekday: "short", day: "numeric" }) + ", "}${clock(time)} · ${degrees(data.hourly.temperature_2m[start + i])} · rain ${data.hourly.precipitation_probability[start + i] ?? 0}%`,
+    }));
+  } else {
+    points = data.daily.time.slice(0, Number(range)).map((date, i) => ({
+      label: dayName(date, { day: "numeric", month: "short" }),
+      temp: data.daily.temperature_2m_max[i],
+      text: `${dayName(date, { weekday: "short", day: "numeric", month: "short" })} · high ${degrees(data.daily.temperature_2m_max[i])} · low ${degrees(data.daily.temperature_2m_min[i])}`,
+    }));
+  }
+  points = points.filter((p) => p.temp != null);
+  if (!points.length) {
+    $("chart").replaceChildren();
+    $("readout").textContent = "No temperature data for this range.";
+    return;
+  }
+
+  width = $("chart").clientWidth || 600;
+  const temps = points.map((p) => p.temp);
+  const min = Math.min(...temps) - 2, max = Math.max(...temps) + 2;
+  yAt = (t) => TOP + (max - t) / (max - min) * (H - TOP - BOTTOM);
+  const grid = [0, 1, 2, 3].map((n) => {
+    const t = min + (max - min) * n / 3;
+    return `<line class="g" x1="${LEFT}" x2="${width - RIGHT}" y1="${yAt(t)}" y2="${yAt(t)}"/><text x="0" y="${yAt(t) + 4}">${degrees(t)}</text>`;
   }).join("");
-  const points = hours.map((h, i) => `${xAt(i)},${yAt(h.temp)}`).join(" ");
-  const labels = hours.map((h, i) => (i % 6 === 0 ? `<text x="${xAt(i)}" y="${H - 6}" text-anchor="${i ? "middle" : "start"}">${clock(h.time)}</text>` : "")).join("");
-
-  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${grid}${bars}
-    <polyline class="curve" points="${points}"/>${labels}
-    <line class="cursor" id="cursor" y1="0" y2="176"/><circle class="dot" id="dot" r="5"/></svg>`;
-  $("chart").yAt = yAt;
+  const line = points.map((p, i) => `${xAt(i)},${yAt(p.temp)}`).join(" ");
+  const every = Math.max(1, Math.ceil(points.length / (width / 72)));
+  const labels = points.map((p, i) => (i % every ? "" : `<text x="${xAt(i)}" y="${H - 6}" text-anchor="${i ? "middle" : "start"}">${p.label}</text>`)).join("");
+  $("chart").innerHTML = `<svg viewBox="0 0 ${width} ${H}" aria-hidden="true">
+    <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c57a" stop-opacity=".45"/><stop offset="1" stop-color="#f0c57a" stop-opacity="0"/></linearGradient></defs>
+    ${grid}<polygon class="area" points="${xAt(0)},${H - BOTTOM} ${line} ${xAt(points.length - 1)},${H - BOTTOM}"/>
+    <polyline class="curve" points="${line}"/>${labels}
+    <line class="cur" id="cur" y1="${TOP}" y2="${H - BOTTOM}"/><circle class="pt" id="pt" r="5"/></svg>`;
   select(selected);
 }
 
 function select(i) {
-  if (!hours.length) return;
-  selected = Math.max(0, Math.min(hours.length - 1, i));
-  const hour = hours[selected];
-  $("cursor").setAttribute("x1", xAt(selected));
-  $("cursor").setAttribute("x2", xAt(selected));
-  $("dot").setAttribute("cx", xAt(selected));
-  $("dot").setAttribute("cy", $("chart").yAt(hour.temp));
-  $("readout").textContent = `${clock(hour.time)} · ${degrees(hour.temp)} · rain ${hour.rain ?? 0}% · ${CODES[hour.code] || "Unknown"}`;
+  if (!points.length || !$("cur")) return;
+  selected = Math.max(0, Math.min(points.length - 1, i));
+  const p = points[selected];
+  $("cur").setAttribute("x1", xAt(selected));
+  $("cur").setAttribute("x2", xAt(selected));
+  $("pt").setAttribute("cx", xAt(selected));
+  $("pt").setAttribute("cy", yAt(p.temp));
+  $("readout").textContent = p.text;
 }
+
+function chip(p, detail) {
+  const li = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = `<i>${icon(detail.icon)}</i><span><b></b><small></small></span>`;
+  button.querySelector("b").textContent = p.name; // names come from outside, so no HTML
+  button.querySelector("small").textContent = detail.text;
+  button.addEventListener("click", () => {
+    showPlace(p);
+    $("home").scrollIntoView();
+  });
+  li.append(button);
+  return li;
+}
+
+function renderPopular() {
+  $("popular").replaceChildren(...POPULAR.map((p, i) => {
+    const now = popularTemps[i];
+    return chip(p, now
+      ? { icon: describe(now.weather_code)[1], text: degrees(now.temperature_2m) }
+      : { icon: "partly", text: p.region });
+  }));
+}
+
+async function loadPopular() {
+  const lat = POPULAR.map((p) => p.lat).join(","), lon = POPULAR.map((p) => p.lon).join(",");
+  try {
+    const list = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);
+    popularTemps = list.map((item) => item.current);
+    renderPopular();
+  } catch { /* the cities stay clickable without temperatures */ }
+}
+
+function renderFavs() {
+  $("favs").replaceChildren(...favs.map((p) => chip(p, { icon: "heart", text: p.region || "Saved place" })));
+  $("no-favs").hidden = favs.length > 0;
+  const saved = Boolean(place) && favs.some((f) => samePlace(f, place));
+  $("save-place").disabled = !place;
+  $("save-place").setAttribute("aria-pressed", String(saved));
+}
+
+function renderMap() {
+  const box = [place.lon - 0.15, place.lat - 0.08, place.lon + 0.15, place.lat + 0.08].map((n) => n.toFixed(3)).join(",");
+  $("frame").src = `https://www.openstreetmap.org/export/embed.html?bbox=${box}&layer=mapnik&marker=${place.lat},${place.lon}`;
+  $("frame").hidden = false;
+  $("no-map").hidden = true;
+}
+
+$("save-place").addEventListener("click", () => {
+  if (!place) return;
+  favs = favs.some((f) => samePlace(f, place)) ? favs.filter((f) => !samePlace(f, place)) : [...favs, place];
+  store("favs", favs);
+  renderFavs();
+});
+
+$("search").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const query = $("city").value.trim();
+  $("matches").hidden = true;
+  if (query.length < 2) return setStatus("Type at least 2 letters of a city name.");
+  const button = $("search").querySelector("button");
+  button.disabled = true;
+  setStatus("Searching");
+  try {
+    const found = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=${encodeURIComponent(query)}`);
+    const results = found.results || [];
+    if (!results.length) return setStatus(`No place found for "${query}". Check the spelling or try a nearby city.`);
+    $("matches").replaceChildren(...results.map((r) => {
+      const region = [r.admin1, r.country].filter(Boolean).join(", ");
+      const li = document.createElement("li");
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.textContent = region ? `${r.name}, ${region}` : r.name;
+      choice.addEventListener("click", () => {
+        $("matches").hidden = true;
+        $("city").value = "";
+        showPlace({ name: r.name, region, lat: r.latitude, lon: r.longitude });
+      });
+      li.append(choice);
+      return li;
+    }));
+    $("matches").hidden = false;
+    setStatus("Choose a place");
+  } catch {
+    setStatus("Search failed. Check your connection and try again.");
+  } finally {
+    button.disabled = false;
+  }
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("matches").hidden = true; });
+
+$("locate").addEventListener("click", () => {
+  if (!navigator.geolocation) return setStatus("This browser cannot share location. Search a city instead.");
+  $("locate").disabled = true;
+  $("matches").hidden = true;
+  setStatus("Finding your location");
+  const id = ++requestId;
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    $("locate").disabled = false;
+    if (id !== requestId) return;
+    const lat = +coords.latitude.toFixed(3), lon = +coords.longitude.toFixed(3);
+    let name = "Your location", region = "";
+    try {
+      const geo = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+      name = geo.city || geo.locality || name;
+      region = [geo.principalSubdivision, geo.countryName].filter(Boolean).join(", ");
+    } catch { /* weather still works without a place name */ }
+    if (id !== requestId) return;
+    showPlace({ name, region, lat, lon });
+  }, (error) => {
+    $("locate").disabled = false;
+    if (id !== requestId) return;
+    setStatus(error.code === 1
+      ? "Location permission is off. Allow it in your browser settings, or search a city."
+      : "Could not find your location. Try again, or search a city.");
+  }, { timeout: 10000, maximumAge: 5 * 60 * 1000 });
+});
+
+all("[data-range]").forEach((b) => b.addEventListener("click", () => { range = b.dataset.range; selected = 0; renderTrend(); }));
+all("[data-scroll]").forEach((b) => b.addEventListener("click", () => $("days").scrollBy({ left: Number(b.dataset.scroll) * $("days").clientWidth * 0.8 })));
 
 function onPointer(event) {
   const box = $("chart").getBoundingClientRect();
-  const x = (event.clientX - box.left) / box.width * W;
-  select(Math.round((x - PAD) / (W - 2 * PAD) * (hours.length - 1)));
+  select(Math.round((event.clientX - box.left - LEFT) / (width - LEFT - RIGHT) * (points.length - 1)));
 }
 $("chart").addEventListener("pointermove", onPointer);
 $("chart").addEventListener("pointerdown", onPointer);
@@ -193,90 +355,29 @@ $("chart").addEventListener("keydown", (event) => {
   select(selected + step);
 });
 
-$("search").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const query = $("city").value.trim();
-  $("matches").hidden = true;
-  if (query.length < 2) return setStatus("Type at least 2 letters of a city name.", true);
-  const button = event.submitter || $("search").querySelector("button");
-  button.disabled = true;
-  setStatus("Searching");
-  try {
-    const found = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=${encodeURIComponent(query)}`);
-    const results = found.results || [];
-    if (!results.length) return setStatus(`No place found for "${query}". Check the spelling or try a nearby city.`, true);
-    $("matches").replaceChildren(...results.map((r) => {
-      const region = [r.admin1, r.country].filter(Boolean).join(", ");
-      const li = document.createElement("li");
-      const choice = document.createElement("button");
-      choice.type = "button";
-      choice.textContent = region ? `${r.name}, ${region}` : r.name;
-      choice.addEventListener("click", () => {
-        $("matches").hidden = true;
-        $("city").value = "";
-        selected = 0;
-        showPlace({ name: r.name, region, lat: r.latitude, lon: r.longitude });
-      });
-      li.append(choice);
-      return li;
-    }));
-    $("matches").hidden = false;
-    setStatus("Choose a place");
-  } catch {
-    setStatus("Search failed. Check your connection and try again.", true);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-function locate() {
-  if (!navigator.geolocation) return setStatus("This browser cannot share location. Search a city instead.", true);
-  $("locate").disabled = true;
-  setStatus("Finding your location");
-  const id = ++requestId;
-  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-    $("locate").disabled = false;
-    if (id !== requestId) return;
-    // about 100 m precision is plenty for weather
-    const lat = +coords.latitude.toFixed(3);
-    const lon = +coords.longitude.toFixed(3);
-    let name = "Your location", region = "";
-    try {
-      const geo = await getJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
-      name = geo.city || geo.locality || name;
-      region = [geo.principalSubdivision, geo.countryName].filter(Boolean).join(", ");
-    } catch { /* weather still works without a place name */ }
-    if (id !== requestId) return;
-    selected = 0;
-    showPlace({ name, region, lat, lon });
-  }, (error) => {
-    $("locate").disabled = false;
-    if (id !== requestId) return;
-    setStatus(error.code === 1
-      ? "Location permission is off. Allow it in your browser settings, or search a city."
-      : "Could not find your location. Try again, or search a city.", true);
-  }, { timeout: 10000, maximumAge: 5 * 60 * 1000 });
+function markNav(id) {
+  all(".side a:not(.logo)").forEach((a) => a.setAttribute("aria-current", String(a.hash === "#" + id)));
 }
-$("locate").addEventListener("click", locate);
+all(".side a").forEach((a) => a.addEventListener("click", () => markNav(a.hash.slice(1))));
 
-function setUnit(next) {
-  unit = next;
-  save("unit", unit);
-  document.querySelectorAll("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === unit)));
-  render();
-}
-document.querySelectorAll("[data-unit]").forEach((b) => b.addEventListener("click", () => setUnit(b.dataset.unit)));
+$("open-settings").addEventListener("click", () => $("settings").showModal());
+$("unit").value = unit;
+$("wind-unit").value = windUnit;
+$("unit").addEventListener("change", () => { unit = $("unit").value; store("unit", unit); render(); });
+$("wind-unit").addEventListener("change", () => { windUnit = $("wind-unit").value; store("windUnit", windUnit); render(); });
+$("clear").addEventListener("click", () => { favs = []; store("favs", favs); renderFavs(); });
 
-window.addEventListener("resize", () => { if (data) drawChart(); });
-
-// Keep the reading fresh
+window.addEventListener("resize", renderTrend);
 function refreshIfStale() {
-  if (place && !document.hidden && Date.now() - fetchedAt >= REFRESH_MS) showPlace(place, true);
+  if (place && !document.hidden && Date.now() - fetchedAt >= REFRESH_MS) {
+    showPlace(place, true);
+    loadPopular();
+  }
 }
 setInterval(refreshIfStale, 60 * 1000);
 document.addEventListener("visibilitychange", refreshIfStale);
 
-setUnit(unit);
+render();
+loadPopular();
 const saved = load("place");
-if (saved && Number.isFinite(saved.lat) && Number.isFinite(saved.lon)) showPlace(saved);
-else setStatus("Search a city or use your location to see the weather.");
+if (validPlace(saved)) showPlace(saved);
