@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sky Log: live weather for your location</title>
+  <meta name="description" content="Live temperature, rain, wind, air quality and a 7-day forecast for your location or any city.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23152033'/%3E%3Cpath d='M2 11l3-4 3 2 3-5 3 3' fill='none' stroke='%23ff8a5c' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand">Sky Log</span>
+    <div class="units" role="group" aria-label="Temperature unit">
+      <button type="button" data-unit="c" aria-pressed="true">°C</button>
+      <button type="button" data-unit="f" aria-pressed="false">°F</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="finder" aria-label="Choose a place">
+      <form id="search" role="search" autocomplete="off">
+        <label for="city" class="sr">City name</label>
+        <input id="city" type="search" placeholder="Search a city" maxlength="80">
+        <button type="submit">Search</button>
+      </form>
+      <button type="button" id="locate" class="ghost">Use my location</button>
+      <ul id="matches" hidden></ul>
+      <p id="status" role="status"></p>
+    </section>
+
+    <div id="report" hidden>
+      <section class="now" aria-labelledby="place">
+        <h1 id="place"></h1>
+        <p class="meta" id="stamp"></p>
+        <p class="temp" id="temp"></p>
+        <p class="cond" id="cond"></p>
+        <p class="meta" id="feels"></p>
+      </section>
+
+      <section class="trace" aria-labelledby="trace-h">
+        <h2 id="trace-h">Next 24 hours</h2>
+        <p class="readout" id="readout" aria-live="polite"></p>
+        <div id="chart" tabindex="0" role="group" aria-label="Temperature and rain chance by hour. Use left and right arrow keys."></div>
+        <p class="meta legend"><span class="key line"></span>Temperature <span class="key bar"></span>Chance of rain</p>
+      </section>
+
+      <section class="instruments" aria-label="Current readings">
+        <div class="wind">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="44"/>
+            <text x="50" y="16">N</text><text x="88" y="53">E</text><text x="50" y="91">S</text><text x="12" y="53">W</text>
+            <g id="needle"><path d="M50 22 L56 54 L50 49 L44 54 Z"/></g>
+          </svg>
+          <div><h2>Wind</h2><p class="big" id="wind"></p><p class="meta" id="winddir"></p></div>
+        </div>
+        <dl id="readings"></dl>
+      </section>
+
+      <section aria-labelledby="week-h">
+        <h2 id="week-h">7 days</h2>
+        <ol id="week"></ol>
+      </section>
+    </div>
+  </main>
+
+  <footer class="meta">
+    Data from <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Readings are weather model estimates, not a sensor at your address. Your location is sent to Open-Meteo and BigDataCloud to get the forecast and place name.
+  </footer>
+  <noscript>Sky Log needs JavaScript to load the weather.</noscript>
+  <script src="script.js"></script>
+</body>
+</html>
