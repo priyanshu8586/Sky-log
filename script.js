@@ -77,6 +77,7 @@ async function showPlace(next, quiet = false) {
     place = next; data = forecast; air = quality; fetchedAt = Date.now();
     if (moved) { day = 0; selected = 0; }
     store("place", place);
+    store("last", { place, data, air, fetchedAt });
     render();
     if (moved) renderMap();
     setStatus("");
@@ -97,7 +98,8 @@ function render() {
   $("temp").textContent = degrees(now.temperature_2m);
   $("cond").textContent = label + (now.is_day ? "" : ", night");
   $("hilo").textContent = `High ${degrees(daily.temperature_2m_max[0])} · Low ${degrees(daily.temperature_2m_min[0])}`;
-  $("stamp").textContent = `${place.region ? place.region + " · " : ""}${clock(now.time)} local time`;
+  const old = Date.now() - fetchedAt > 2 * REFRESH_MS;
+  $("stamp").textContent = `${place.region ? place.region + " · " : ""}${old ? "Saved reading from " + dayName(now.time.slice(0, 10), { day: "numeric", month: "short" }) + ", " : ""}${clock(now.time)} local time`;
   $("now-icon").innerHTML = `<use href="#i-${!now.is_day && symbol === "clear" ? "night" : symbol}"/>`;
   $("scene").dataset.sky = !now.is_day && sky === "day" ? "night" : sky;
 
@@ -110,6 +112,7 @@ function render() {
     li.firstChild.addEventListener("click", () => {
       day = i; range = "day"; selected = 0;
       all("#days button").forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
+      location.hash = "forecast";
       renderTrend();
     });
     return li;
@@ -230,7 +233,7 @@ function chip(p, detail) {
   button.querySelector("small").textContent = detail.text;
   button.addEventListener("click", () => {
     showPlace(p);
-    $("home").scrollIntoView();
+    location.hash = "home";
   });
   li.append(button);
   return li;
@@ -359,12 +362,42 @@ $("chart").addEventListener("keydown", (event) => {
   select(selected + step);
 });
 
-function markNav(id) {
-  all(".side a:not(.logo)").forEach((a) => a.setAttribute("aria-current", String(a.hash === "#" + id)));
+// Each tab is its own screen; the hash makes the phone's back button work
+function showScreen() {
+  const names = [...all(".screen")].map((s) => s.dataset.screen);
+  const name = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  all(".screen").forEach((s) => { s.hidden = s.dataset.screen !== name; });
+  all(".side a:not(.logo)").forEach((l) => {
+    if (l.hash === "#" + name) l.setAttribute("aria-current", "page");
+    else l.removeAttribute("aria-current");
+  });
+  $("matches").hidden = true;
+  if (name === "forecast") renderTrend(); // the chart needs a visible width
 }
-all(".side a").forEach((a) => a.addEventListener("click", () => markNav(a.hash.slice(1))));
+window.addEventListener("hashchange", showScreen);
 
-$("open-settings").addEventListener("click", () => $("settings").showModal());
+// Install as an app
+let installPrompt = null;
+const installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+$("install-help").hidden = installed;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  $("install").hidden = false;
+  $("install-help").hidden = true;
+});
+$("install").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  await installPrompt.prompt();
+  installPrompt = null;
+  $("install").hidden = true;
+});
+window.addEventListener("appinstalled", () => { $("install").hidden = true; $("install-help").hidden = true; });
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* app still works online */ });
+}
+
 $("unit").value = unit;
 $("wind-unit").value = windUnit;
 $("unit").addEventListener("change", () => { unit = $("unit").value; store("unit", unit); render(); });
@@ -381,7 +414,14 @@ function refreshIfStale() {
 setInterval(refreshIfStale, 60 * 1000);
 document.addEventListener("visibilitychange", refreshIfStale);
 
+// Show the last reading at once, so the app opens with content even offline
+const last = load("last");
+if (last && validPlace(last.place) && last.data?.current) {
+  ({ place, data, air, fetchedAt } = last);
+  renderMap();
+}
 render();
+showScreen();
 loadPopular();
 // On open: use the location if already allowed, otherwise ask with a popup
 async function start() {

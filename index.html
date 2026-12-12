@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070d19">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <title>Sky Log: live weather around you</title>
   <meta name="description" content="Live weather, 16-day forecast, temperature trend, map and saved places for any city.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230a111f'/%3E%3Ccircle cx='8' cy='9' r='3' fill='%23f0c57a'/%3E%3Cpath d='M8 2v2M3 5l1.5 1.5M13 5l-1.5 1.5M2 13h12' stroke='%23f0c57a'/%3E%3C/svg%3E">
@@ -31,17 +37,20 @@
 
   <nav class="side" aria-label="Main">
     <a class="logo" href="#home"><svg><use href="#i-clear"/></svg><span>Sky Log</span></a>
-    <a href="#home" aria-current="true"><svg><use href="#i-home"/></svg>Home</a>
+    <a href="#home" aria-current="page"><svg><use href="#i-home"/></svg>Home</a>
     <a href="#forecast"><svg><use href="#i-calendar"/></svg>Forecast</a>
     <a href="#map"><svg><use href="#i-map"/></svg>Map</a>
-    <a href="#favorites"><svg><use href="#i-heart"/></svg>Favorites</a>
-    <button type="button" id="open-settings"><svg><use href="#i-gear"/></svg>Settings</button>
+    <a href="#favorites"><svg><use href="#i-heart"/></svg>Places</a>
+    <a href="#settings"><svg><use href="#i-gear"/></svg>Settings</a>
     <p class="motto">Different skies.<br>Same planet.</p>
   </nav>
 
   <main>
-    <header class="hero" id="home">
-      <svg class="scene" id="scene" data-sky="day" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <p id="status" role="status"></p>
+
+    <section class="screen" data-screen="home" aria-label="Home">
+      <header class="hero">
+        <svg class="scene" id="scene" data-sky="day" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset=".55"/><stop class="s3" offset="1"/></linearGradient>
           <radialGradient id="halo"><stop offset="0" stop-color="#ffe2ad" stop-opacity=".9"/><stop offset="1" stop-color="#ffb566" stop-opacity="0"/></radialGradient>
@@ -59,7 +68,7 @@
         <path class="snow" d="M80 80h.1M210 170h.1M330 60h.1M450 270h.1M560 90h.1M680 200h.1M780 50h.1M900 260h.1M1000 100h.1M1120 220h.1M150 320h.1M620 340h.1M1060 350h.1M260 260h.1"/>
       </svg>
 
-      <div class="finder">
+        <div class="finder">
         <form id="search" role="search" autocomplete="off">
           <label for="city" class="sr">Search for a city</label>
           <svg><use href="#i-search"/></svg>
@@ -69,34 +78,35 @@
         <button type="button" id="locate"><svg><use href="#i-locate"/></svg>Use my location</button>
         <ul id="matches" hidden></ul>
       </div>
-      <p id="status" role="status"></p>
-
-      <div class="hero-body">
-        <div>
-          <p class="eyebrow">Today's weather</p>
-          <h1>Discover the sky<br>around you</h1>
-          <p class="lead">Live readings, hourly trends and a 16-day outlook for any place.</p>
-        </div>
-        <section class="now" aria-live="polite" aria-label="Current weather">
+        <h1 class="sr">Sky Log weather</h1>
+        <div class="hero-body">
+          <section class="now" aria-live="polite" aria-label="Current weather">
           <div class="where"><h2 id="place">No place yet</h2><button type="button" id="save-place" aria-pressed="false" disabled><svg><use href="#i-heart"/></svg><span class="sr">Save to favorites</span></button></div>
           <div class="reading"><svg id="now-icon"><use href="#i-partly"/></svg><p id="temp">--°</p></div>
           <p id="cond">Search a city to begin</p>
           <p id="hilo"></p>
           <p id="stamp"></p>
         </section>
-      </div>
-    </header>
-
-    <div class="content">
-      <section id="forecast" aria-label="Daily forecast">
+        </div>
+      </header>
+      <div class="content">
+        <section aria-label="Daily forecast">
         <div class="rail">
           <button type="button" class="arrow" data-scroll="-1" aria-label="Scroll days left">‹</button>
           <ol id="days"></ol>
           <button type="button" class="arrow" data-scroll="1" aria-label="Scroll days right">›</button>
         </div>
-      </section>
+        </section>
+        <aside class="panel tip" aria-label="Today's tip">
+          <p class="eyebrow">Plan your day</p>
+          <p id="tip">Pick a place and get a tip for today.</p>
+        </aside>
+      </div>
+    </section>
 
-      <div class="grid">
+    <section class="screen" data-screen="forecast" aria-label="Forecast" hidden>
+      <h2 class="bar">Forecast</h2>
+      <div class="content">
         <section class="panel trend" aria-labelledby="trend-h">
           <div class="head"><h2 id="trend-h">Temperature trend</h2>
             <div class="tabs" role="group" aria-label="Range">
@@ -112,44 +122,47 @@
           <h2 id="details-h">Weather details</h2>
           <dl id="details"></dl>
         </section>
-        <aside class="panel tip" aria-label="Today's tip">
-          <p class="eyebrow">Plan your day</p>
-          <p id="tip">Pick a place and get a tip for today.</p>
-        </aside>
       </div>
+    </section>
 
-      <section class="panel" id="favorites" aria-labelledby="fav-h">
-        <h2 id="fav-h">Favorites</h2>
-        <p id="no-favs" class="muted">No saved places. Tap the heart next to a place name to save it.</p>
-        <ul id="favs" class="chips"></ul>
-      </section>
+    <section class="screen" data-screen="map" aria-label="Map" hidden>
+      <h2 class="bar">Map</h2>
+      <div class="content">
+        <p id="no-map" class="muted">The map appears once a place is loaded.</p>
+        <iframe id="frame" title="Map of the selected place" hidden></iframe>
+        <p class="muted small">Map by <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></p>
+      </div>
+    </section>
 
-      <section class="panel" aria-labelledby="pop-h">
+    <section class="screen" data-screen="favorites" aria-label="Places" hidden>
+      <h2 class="bar">Places</h2>
+      <div class="content">
+        <section class="panel" aria-labelledby="fav-h">
+          <h2 id="fav-h">Favorites</h2>
+          <p id="no-favs" class="muted">No saved places. Tap the heart on the Home screen to save one.</p>
+          <ul id="favs" class="chips"></ul>
+        </section>
+        <section class="panel" aria-labelledby="pop-h">
         <h2 id="pop-h">Popular locations</h2>
         <ul id="popular" class="chips"></ul>
       </section>
+      </div>
+    </section>
 
-      <section class="panel" id="map" aria-labelledby="map-h">
-        <h2 id="map-h">Map</h2>
-        <p id="no-map" class="muted">The map appears once a place is loaded.</p>
-        <iframe id="frame" title="Map of the selected place" loading="lazy" hidden></iframe>
-      </section>
-
-      <footer>
-        Weather and city search by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Map by <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>. Readings are model estimates. Your location is sent to Open-Meteo, BigDataCloud and OpenStreetMap to show the weather, place name and map.
-      </footer>
-    </div>
+    <section class="screen" data-screen="settings" aria-label="Settings" hidden>
+      <h2 class="bar">Settings</h2>
+      <div class="content">
+        <div class="panel rows">
+          <label>Temperature <select id="unit"><option value="c">Celsius (°C)</option><option value="f">Fahrenheit (°F)</option></select></label>
+          <label>Wind speed <select id="wind-unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
+          <button type="button" id="install" hidden>Install app</button>
+          <p id="install-help" class="muted">To install: open the browser menu and choose “Install app” or “Add to Home screen”.</p>
+          <button type="button" id="clear">Clear saved places</button>
+        </div>
+        <p class="muted small">Weather and city search by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Readings are model estimates. Your location is sent to Open-Meteo, BigDataCloud and OpenStreetMap to show the weather, place name and map.</p>
+      </div>
+    </section>
   </main>
-
-  <dialog id="settings" aria-labelledby="set-h">
-    <form method="dialog">
-      <h2 id="set-h">Settings</h2>
-      <label>Temperature <select id="unit"><option value="c">Celsius (°C)</option><option value="f">Fahrenheit (°F)</option></select></label>
-      <label>Wind speed <select id="wind-unit"><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
-      <button type="button" id="clear">Clear saved places</button>
-      <button>Done</button>
-    </form>
-  </dialog>
 
   <dialog id="ask" aria-labelledby="ask-h" aria-describedby="ask-p">
     <form method="dialog">

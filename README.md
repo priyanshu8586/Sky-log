@@ -2,7 +2,18 @@
 
 A real-time weather app built with plain HTML, CSS and JavaScript. No API key, no build step.
 
+## Install as an app
+
+Open the site over HTTPS (for example GitHub Pages), then:
+
+- **Android (Chrome):** menu > Install app, or Settings screen > Install app
+- **iPhone (Safari):** Share > Add to Home Screen
+- **Desktop (Chrome or Edge):** install icon in the address bar
+
 ## Features
+
+- Installable app (PWA) with its own icon, full-screen window and tabbed screens
+- Opens offline and shows the last saved reading
 
 - Asks for location with a popup on open, or search any city
 - Dashboard layout with a hand-drawn scene that follows the live sky (day, night, cloud, rain, snow, storm)
@@ -12,7 +23,7 @@ A real-time weather app built with plain HTML, CSS and JavaScript. No API key, n
 - Humidity, wind, gusts, pressure, visibility, UV, air quality, sunrise and sunset
 - 16-day forecast
 - Refreshes every 10 minutes while open
-- Mobile layout with bottom navigation
+- Bottom tab bar on phones, side rail on larger screens
 
 ## Run locally
 
@@ -33,6 +44,8 @@ In the repository, open **Settings > Pages**, choose **Deploy from a branch**, s
 | `index.html` | Page structure |
 | `style.css` | Styles and sky themes |
 | `script.js` | API calls, rendering and interactions |
+| `manifest.webmanifest`, `icons/` | App name and icons |
+| `sw.js` | Offline support |
 
 ## Data and privacy
 
