@@ -4,7 +4,7 @@ A real-time weather app built with plain HTML, CSS and JavaScript. No API key, n
 
 ## Android APK
 
-Download [SkyLog-1.0.1.apk](downloads/SkyLog-1.0.1.apk?raw=true) on your phone, open it on your phone and allow installation from that source. Android 7.0 or newer.
+Download [SkyLog.apk](downloads/SkyLog.apk?raw=true) on your phone, open it on your phone and allow installation from that source. Android 7.0 or newer.
 
 To build it yourself, see `android/build.sh`. Keep the signing key out of the repository.
 

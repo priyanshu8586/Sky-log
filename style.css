@@ -120,10 +120,22 @@ h1{font-size:clamp(38px,4.6vw,60px);line-height:1.05}
 .tile .fill{fill:none;stroke:var(--gold);stroke-width:6;stroke-dasharray:var(--p) 100;animation:gauge 1.1s var(--ease) both;animation-delay:.2s}
 .tile .needle{fill:var(--gold);transform-origin:32px 32px;transform:rotate(var(--deg));animation:spin 1.2s var(--ease) both,sway 3s ease-in-out 1.2s infinite}
 .tile .hub{fill:var(--text)}
-.tile .sunpath{width:100%;max-width:320px;height:96px;overflow:visible}
-.tile .sunpath .track{stroke-width:1.5}
-.tile .dashed{stroke-dasharray:4 5}
-.tile .sun{fill:var(--gold);transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-in-out infinite}
+.tile .sunpath{width:100%;max-width:420px;height:auto;overflow:visible}
+.sunpath .route,.sunpath .horizon{fill:none;stroke:var(--line);stroke-width:2}
+.sunpath .route{stroke-dasharray:4 6;stroke:rgba(240,232,215,.3);animation:march 1.6s linear infinite}
+.sunpath .trail{fill:none;stroke:var(--gold);stroke-width:3;stroke-dasharray:0 999}
+.sunpath .sky-fill{fill:url(#daylight)}
+.sunpath .end{fill:var(--gold)}
+.sunpath .core{fill:#ffdf9e}
+.sunpath .glow{fill:var(--gold);opacity:.22;transform-box:fill-box;transform-origin:center;animation:glow 2.4s ease-in-out infinite}
+.sunpath .rays{stroke:var(--gold);stroke-width:2;fill:none;animation:turn 12s linear infinite}
+.sunpath .down{opacity:.45}.sunpath .down .rays,.sunpath .down .glow{display:none}
+.sunpath .star{fill:#dde6f7;opacity:0}
+.night .sunpath .star{opacity:.8;animation:twinkle 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*400ms)}
+.daylight{color:var(--gold);font-size:13px;min-height:22px}
+.suntimes{display:flex;justify-content:space-between;width:100%;max-width:420px}
+.suntimes span{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.suntimes em{display:block;font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
 .meter{width:100%;max-width:96px;height:10px;margin:27px 0;border-radius:8px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;width:var(--p);border-radius:8px;background:linear-gradient(90deg,#7fb2e8,var(--gold));animation:grow 1.1s var(--ease) both;animation-delay:.2s}
 .tip{display:flex;flex-direction:column;justify-content:flex-end;min-height:150px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 170'%3E%3Crect width='200' height='170' fill='%231d3558'/%3E%3Ccircle cx='146' cy='48' r='15' fill='%23f0c57a'/%3E%3Cpath d='M0 122 48 56l30 38 32-52 46 70 20-24 24 30v52H0z' fill='%23324a70'/%3E%3Cpath d='M0 140 40 104l40 34 42-42 44 46 34-24v52H0z' fill='%23152440'/%3E%3Cpath d='M0 146h200v24H0z' fill='%230d1626'/%3E%3C/svg%3E") right bottom/auto 100% no-repeat,#1d3558}
@@ -189,5 +201,8 @@ dialog form{display:grid;gap:16px}
 @keyframes flash{0%,92%,96%,100%{filter:none}94%{filter:brightness(2.4)}}
 @keyframes line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes fadein{from{opacity:0}}
+@keyframes march{to{stroke-dashoffset:-20}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes glow{50%{transform:scale(1.35);opacity:.1}}
 @keyframes pop{40%{transform:translateY(-4px) scale(1.2)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

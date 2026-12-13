@@ -49,7 +49,9 @@ let requestId = 0, fetchedAt = 0;
 
 const degrees = (c) => (c == null ? "--°" : Math.round(unit === "f" ? c * 9 / 5 + 32 : c) + "°");
 const speed = (kmh) => Math.round(windUnit === "mph" ? kmh / 1.609344 : kmh) + (windUnit === "mph" ? " mph" : " km/h");
-const clock = (iso) => (iso ? iso.slice(11, 16) : "Not available");
+const minutes = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
+const time12 = (total) => `${Math.floor(total / 60) % 12 || 12}:${String(total % 60).padStart(2, "0")} ${total < 720 ? "am" : "pm"}`;
+const clock = (iso) => (iso ? time12(minutes(iso)) : "Not available");
 const dayName = (iso, options = { weekday: "short" }) => new Date(iso + "T12:00:00Z").toLocaleDateString("en", { ...options, timeZone: "UTC" });
 const compass = (deg) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
 const samePlace = (a, b) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
@@ -138,14 +140,61 @@ const arc = (p, color) => `<svg viewBox="0 0 64 40"><path class="track" d="M6 36
 const bar = (p) => `<span class="meter"><i style="--p:${p}%"></i></span>`;
 const dial = (deg) => `<svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="26"/><g class="needle" style="--deg:${deg}deg"><path d="M32 10l6 22h-12z"/></g><circle class="hub" cx="32" cy="32" r="3"/></svg>`;
 const grade = (value, limits, words) => words[limits.filter((limit) => value > limit).length];
-const minutes = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
 
-function sunPath(now, rise, set) {
-  if (!rise || !set) return "";
-  const t = (minutes(now) - minutes(rise)) / (minutes(set) - minutes(rise));
-  const up = t >= 0 && t <= 1;
-  const x = 10 + 180 * t, y = 60 * (1 - t) ** 2 - 40 * t * (1 - t) + 60 * t ** 2;
-  return `<svg class="sunpath" viewBox="0 0 200 70"><path class="track dashed" d="M10 60Q100-20 190 60"/><path class="track" d="M0 60h200"/>${up ? `<circle class="sun" cx="${x}" cy="${y}" r="7"/>` : ""}</svg>`;
+// Sun tile: the sun travels from sunrise to the present time at the selected place
+const ARC = "M24 100C70 6 230 6 276 100";
+const lasting = (total) => `${Math.floor(total / 60)} h ${total % 60} min`;
+let sunFrame = 0;
+const sunWatcher = "IntersectionObserver" in window
+  ? new IntersectionObserver(([entry]) => { if (entry.isIntersecting) playSun(); }, { threshold: 0.6 })
+  : null;
+
+function sunTile(rise, set) {
+  if (!rise || !set) return "<p>Not available</p>";
+  const stars = [[40, 28], [92, 14], [150, 40], [214, 18], [262, 36]]
+    .map(([x, y], i) => `<circle class="star" cx="${x}" cy="${y}" r="1.5" style="--i:${i}"/>`).join("");
+  return `<svg class="sunpath" viewBox="0 0 300 116" aria-hidden="true">
+    <defs><linearGradient id="daylight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c57a" stop-opacity=".35"/><stop offset="1" stop-color="#f0c57a" stop-opacity="0"/></linearGradient>
+    <clipPath id="passed"><rect id="passed-rect" x="0" y="0" width="0" height="100"/></clipPath></defs>
+    ${stars}<path class="sky-fill" d="${ARC}Z" clip-path="url(#passed)"/>
+    <path class="route" d="${ARC}"/><path class="trail" id="trail" d="${ARC}"/>
+    <path class="horizon" d="M6 100h288"/><circle class="end" cx="24" cy="100" r="4"/><circle class="end" cx="276" cy="100" r="4"/>
+    <g id="orb-sun"><circle class="glow" r="16"/><g class="rays"><path d="M0-17v5M0 12v5M-17 0h5M12 0h5M-12-12l4 4M8 8l4 4M12-12l-4 4M-8 8l-4 4"/></g><circle class="core" r="8"/></g>
+  </svg>
+  <p class="daylight" id="daylight-left"></p>
+  <div class="suntimes"><span><em>Sunrise</em>${clock(rise)}</span><span><em>Sunset</em>${clock(set)}</span></div>`;
+}
+
+function playSun() {
+  const path = $("trail"), daily = data?.daily;
+  if (!path || !daily?.sunrise[0]) return;
+  const offset = data.utc_offset_seconds;
+  const local = offset == null ? data.current.time : new Date(Date.now() + offset * 1000).toISOString();
+  const now = minutes(local), rise = minutes(daily.sunrise[0]), set = minutes(daily.sunset[0]);
+  const up = now >= rise && now <= set;
+  const target = up ? (now - rise) / (set - rise) : now > set ? 1 : 0;
+  $("daylight-left").textContent = up ? `${lasting(set - now)} of daylight left`
+    : `Sun is down. Sunrise in ${lasting((rise - now + 1440) % 1440)}`;
+  $("orb-sun").classList.toggle("down", !up);
+  path.closest(".tile").classList.toggle("night", !up);
+
+  const total = path.getTotalLength();
+  const draw = (p) => {
+    const point = path.getPointAtLength(total * p);
+    $("orb-sun").setAttribute("transform", `translate(${point.x} ${point.y})`);
+    path.style.strokeDasharray = `${total * p} ${total}`;
+    $("passed-rect").setAttribute("width", point.x);
+  };
+  cancelAnimationFrame(sunFrame);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return draw(target);
+  const started = performance.now();
+  const step = (time) => {
+    const k = Math.min(1, Math.max(0, (time - started) / 2200));
+    draw(target * (1 - (1 - k) ** 3));
+    if (k < 1) sunFrame = requestAnimationFrame(step);
+  };
+  draw(0);
+  sunFrame = requestAnimationFrame(step);
 }
 
 function renderDetails() {
@@ -164,10 +213,12 @@ function renderDetails() {
     ["Pressure", dial(Math.max(-135, Math.min(135, (now.surface_pressure - 1013) * 4))), Math.round(now.surface_pressure), "hPa"],
     ["Visibility", km == null ? "" : bar(share(km, 20)), km == null ? "--" : km.toFixed(1) + " km", ""],
     ["Rain today", ring(daily.precipitation_probability_max[0] ?? 0), (daily.precipitation_probability_max[0] ?? 0) + "%", "Chance"],
-    ["Sun", sunPath(now.time, daily.sunrise[0], daily.sunset[0]), "", `<span>Rise ${clock(daily.sunrise[0])}</span><span>Set ${clock(daily.sunset[0])}</span>`, true],
+    ["Sunrise and sunset", sunTile(daily.sunrise[0], daily.sunset[0]), "", "", true],
   ];
   $("details").innerHTML = tiles.map(([title, drawing, value, note, wide], i) =>
-    `<li class="tile${wide ? " wide" : ""}" style="--i:${i}"><h3>${title}</h3>${drawing}<strong>${value}</strong><small>${note}</small></li>`).join("");
+    `<li class="tile${wide ? " wide sun" : ""}" style="--i:${i}"><h3>${title}</h3>${drawing}${value === "" ? "" : `<strong>${value}</strong>`}${note ? `<small>${note}</small>` : ""}</li>`).join("");
+  const sun = $("details").querySelector(".tile.sun");
+  if (sunWatcher) { sunWatcher.disconnect(); sunWatcher.observe(sun); } else playSun();
 }
 
 function renderTip() {
