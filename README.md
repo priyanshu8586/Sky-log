@@ -25,7 +25,7 @@ Open the site over HTTPS (for example GitHub Pages), then:
 - Dashboard layout with a hand-drawn scene that follows the live sky (day, night, cloud, rain, snow, storm)
 - Current temperature, feels like and conditions, in °C or °F (wind in km/h or mph)
 - Temperature trend for a day, 7 days or 16 days
-- Favorites and popular cities
+- Favorites (heart button under search, with a slide-down list of countries) and popular cities
 - Weather map with satellite, hybrid, street, terrain and dark views; wind, temperature, rain, cloud, humidity and pressure layers; 24-hour playback and tap-for-details
 - Humidity, wind, gusts, pressure, visibility, UV, air quality, sunrise and sunset
 - 16-day forecast

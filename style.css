@@ -54,7 +54,29 @@ button:disabled{opacity:.5;cursor:default}
 #search button{border-radius:999px;background:var(--gold);color:#14110a;font-weight:600;border:0;min-height:36px}
 #locate{display:flex;align-items:center;gap:8px;border-radius:999px;background:rgba(10,17,31,.85)}
 #matches{position:absolute;top:52px;left:0;width:min(420px,100%);z-index:5;display:grid;gap:4px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-#matches button{width:100%;text-align:left;padding:8px 12px}
+#matches li{display:flex;gap:4px}
+#matches li>button:first-child{flex:1;text-align:left;padding:8px 12px}
+.heart{width:44px;padding:0;display:grid;place-items:center;flex:none}
+.heart[aria-pressed=true]{color:var(--gold)}
+.heart[aria-pressed=true] svg{fill:currentColor;animation:pop .4s var(--ease)}
+#fav-toggle{position:relative;width:44px;padding:0;display:grid;place-items:center;border-radius:999px;background:rgba(10,17,31,.85)}
+#fav-toggle[aria-expanded=true]{background:var(--gold);color:#14110a;border-color:var(--gold)}
+#fav-toggle[aria-expanded=true] svg{fill:currentColor}
+#fav-count{position:absolute;top:-5px;right:-5px;min-width:18px;border-radius:999px;background:#e5675a;color:#fff;font-size:11px;font-weight:600;line-height:18px}
+/* slide-down menu: the row grows from nothing to its content height */
+#fav-drop{display:grid;grid-template-rows:0fr;visibility:hidden;width:100%;max-width:520px;opacity:0;transition:grid-template-rows .45s var(--ease),opacity .3s var(--ease),margin .45s var(--ease),visibility 0s .45s}
+#fav-drop.open{grid-template-rows:1fr;visibility:visible;opacity:1;margin-top:10px;transition:grid-template-rows .45s var(--ease),opacity .3s var(--ease),margin .45s var(--ease)}
+.drop-inner{overflow:hidden;min-height:0;border-radius:18px;background:rgba(13,22,38,.97)}
+.open .drop-inner{max-height:55vh;overflow-y:auto;border:1px solid var(--line)}
+.drop-inner h2{padding:12px 14px 4px;font-size:18px}
+.drop-inner p{padding:0 14px 4px}
+.drop-inner ul{display:grid;gap:6px;padding:6px 10px 10px}
+.drop-inner li{display:flex;gap:6px}
+.open .drop-inner li{animation:drop .4s var(--ease) both;animation-delay:calc(var(--i)*40ms)}
+.drop-inner .open{flex:1;text-align:left;padding:6px 12px}
+.drop-inner b{display:block;font-weight:600}
+.drop-inner small{color:var(--muted)}
+@keyframes drop{from{opacity:0;transform:translateY(-12px)}}
 #status{position:absolute;left:16px;right:16px;bottom:12px;z-index:6;width:fit-content;max-width:calc(100% - 32px);margin:0 auto;padding:8px 16px;border-radius:999px;background:#1a2233;border:1px solid var(--line);color:var(--gold);text-align:center}
 #status:empty{opacity:0;pointer-events:none}
 main{position:relative;height:100%;min-height:0;overflow:hidden}

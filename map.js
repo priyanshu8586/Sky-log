@@ -172,9 +172,9 @@ const SkyMap = (() => {
   }
 
   // Tap anywhere: full current readings for that spot
-  async function inspect(lat, lon, title) {
+  async function inspect(lat, lon, title, region) {
     const id = ++pointRequest;
-    tapped = { name: title || "Pinned place", region: `${lat.toFixed(2)}, ${lon.toFixed(2)}`, lat: +lat.toFixed(3), lon: +lon.toFixed(3) };
+    tapped = { name: title || "Pinned place", region: region ?? `${lat.toFixed(2)}, ${lon.toFixed(2)}`, lat: +lat.toFixed(3), lon: +lon.toFixed(3) };
     el("spot").hidden = false;
     el("spot-title").textContent = `${tapped.name} (${tapped.region})`;
     el("spot-data").innerHTML = "<li>Loading</li>";
@@ -239,7 +239,7 @@ const SkyMap = (() => {
   }));
   document.querySelectorAll("[data-base]").forEach((b) => b.addEventListener("click", () => { setBase(b.dataset.base); el("bases").hidden = true; }));
   el("base-toggle").addEventListener("click", () => { el("bases").hidden = !el("bases").hidden; });
-  el("recenter").addEventListener("click", () => { if (place) { placePin(); inspect(place.lat, place.lon, place.name); } });
+  el("recenter").addEventListener("click", () => { if (place) { placePin(); inspect(place.lat, place.lon, place.name, place.region); } });
   el("hour").addEventListener("input", () => { pause(); hour = Number(el("hour").value); draw(); });
   el("play").addEventListener("click", () => {
     if (playing) return pause();

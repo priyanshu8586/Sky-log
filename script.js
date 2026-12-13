@@ -31,6 +31,16 @@ const POPULAR = [
   { name: "Sydney", region: "Australia", lat: -33.87, lon: 151.21 },
 ];
 
+// Countries offered in the heart menu; weather is for the capital
+const COUNTRIES = [
+  ["India", "New Delhi", 28.61, 77.21], ["Japan", "Tokyo", 35.68, 139.69], ["United States", "Washington, D.C.", 38.9, -77.04],
+  ["United Kingdom", "London", 51.51, -0.13], ["United Arab Emirates", "Abu Dhabi", 24.45, 54.38], ["Canada", "Ottawa", 45.42, -75.7],
+  ["Australia", "Canberra", -35.28, 149.13], ["France", "Paris", 48.86, 2.35], ["Germany", "Berlin", 52.52, 13.41],
+  ["China", "Beijing", 39.9, 116.41], ["Russia", "Moscow", 55.76, 37.62], ["Brazil", "Brasília", -15.79, -47.88],
+  ["Nepal", "Kathmandu", 27.72, 85.32], ["Singapore", "Singapore", 1.35, 103.82], ["Saudi Arabia", "Riyadh", 24.71, 46.68],
+  ["South Africa", "Pretoria", -25.75, 28.19],
+].map(([name, region, lat, lon]) => ({ name, region, lat, lon }));
+
 function load(key) {
   try { return JSON.parse(localStorage.getItem("skylog." + key)); } catch { return null; }
 }
@@ -327,9 +337,65 @@ async function loadPopular() {
   } catch { /* the cities stay clickable without temperatures */ }
 }
 
+const isFav = (p) => favs.some((f) => samePlace(f, p));
+function toggleFav(p) {
+  favs = isFav(p) ? favs.filter((f) => !samePlace(f, p)) : [...favs, { name: p.name, region: p.region, lat: p.lat, lon: p.lon }];
+  store("favs", favs);
+  renderFavs();
+}
+
+function heartButton(p) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "heart";
+  button.innerHTML = icon("heart");
+  button.setAttribute("aria-pressed", String(isFav(p)));
+  button.setAttribute("aria-label", `${isFav(p) ? "Remove" : "Add"} ${p.name} ${isFav(p) ? "from" : "to"} favorites`);
+  button.addEventListener("click", () => {
+    toggleFav(p);
+    button.setAttribute("aria-pressed", String(isFav(p)));
+  });
+  return button;
+}
+
+// one row of the slide-down menu: open the place, or heart it
+function dropRow(p, i) {
+  const li = document.createElement("li");
+  li.style.setProperty("--i", Math.min(i, 10));
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "open";
+  open.innerHTML = "<b></b><small></small>";
+  open.querySelector("b").textContent = p.name;
+  open.querySelector("small").textContent = p.region || "";
+  open.addEventListener("click", () => { openDrop(false); showPlace(p); });
+  li.append(open, heartButton(p));
+  return li;
+}
+
+function renderDrop() {
+  $("drop-favs").replaceChildren(...favs.map(dropRow));
+  $("drop-countries").replaceChildren(...COUNTRIES.map(dropRow));
+  $("drop-empty").hidden = favs.length > 0;
+  $("fav-count").textContent = favs.length;
+  $("fav-count").hidden = favs.length === 0;
+}
+
+function openDrop(open) {
+  if (open) { renderDrop(); $("matches").hidden = true; }
+  $("fav-drop").classList.toggle("open", open);
+  $("fav-toggle").setAttribute("aria-expanded", String(open));
+}
+$("fav-toggle").addEventListener("click", () => openDrop($("fav-toggle").getAttribute("aria-expanded") !== "true"));
+
 function renderFavs() {
   $("favs").replaceChildren(...favs.map((p) => chip(p, { icon: "heart", text: p.region || "Saved place" })));
   $("no-favs").hidden = favs.length > 0;
+  $("drop-favs").replaceChildren(...favs.map(dropRow));
+  $("drop-countries").querySelectorAll(".heart").forEach((b, i) => b.setAttribute("aria-pressed", String(isFav(COUNTRIES[i]))));
+  $("drop-empty").hidden = favs.length > 0;
+  $("fav-count").textContent = favs.length;
+  $("fav-count").hidden = favs.length === 0;
   const saved = Boolean(place) && favs.some((f) => samePlace(f, place));
   $("save-place").disabled = !place;
   $("save-place").setAttribute("aria-pressed", String(saved));
@@ -339,17 +405,13 @@ function renderMap() {
   SkyMap.setPlace(place);
 }
 
-$("save-place").addEventListener("click", () => {
-  if (!place) return;
-  favs = favs.some((f) => samePlace(f, place)) ? favs.filter((f) => !samePlace(f, place)) : [...favs, place];
-  store("favs", favs);
-  renderFavs();
-});
+$("save-place").addEventListener("click", () => { if (place) toggleFav(place); });
 
 $("search").addEventListener("submit", async (event) => {
   event.preventDefault();
   const query = $("city").value.trim();
   $("matches").hidden = true;
+  openDrop(false);
   if (query.length < 2) return setStatus("Type at least 2 letters of a city name.");
   const button = $("search").querySelector("button");
   button.disabled = true;
@@ -369,7 +431,7 @@ $("search").addEventListener("submit", async (event) => {
         $("city").value = "";
         showPlace({ name: r.name, region, lat: r.latitude, lon: r.longitude });
       });
-      li.append(choice);
+      li.append(choice, heartButton({ name: r.name, region, lat: r.latitude, lon: r.longitude }));
       return li;
     }));
     $("matches").hidden = false;
@@ -380,7 +442,7 @@ $("search").addEventListener("submit", async (event) => {
     button.disabled = false;
   }
 });
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") $("matches").hidden = true; });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") { $("matches").hidden = true; openDrop(false); } });
 
 function locate() {
   if (!navigator.geolocation) return setStatus("This browser cannot share location. Search a city instead.");
@@ -442,7 +504,7 @@ function showScreen() {
     if (l.hash === "#" + name) l.setAttribute("aria-current", "page");
     else l.removeAttribute("aria-current");
   });
-  $("matches").hidden = true;
+  openDrop(false);
   if (name === "forecast") renderTrend(); // the chart needs a visible width
   if (name === "map") SkyMap.show();
 }
