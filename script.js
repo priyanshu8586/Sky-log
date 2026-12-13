@@ -395,8 +395,6 @@ document.addEventListener("click", (event) => {
 });
 
 function renderFavs() {
-  $("favs").replaceChildren(...favs.map((p) => chip(p, { icon: "heart", text: p.region || "Saved place" })));
-  $("no-favs").hidden = favs.length > 0;
   $("drop-favs").replaceChildren(...favs.map(dropRow));
   $("drop-countries").querySelectorAll(".heart").forEach((b, i) => b.setAttribute("aria-pressed", String(isFav(COUNTRIES[i]))));
   $("drop-empty").hidden = favs.length > 0;

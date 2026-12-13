@@ -1,6 +1,6 @@
 "use strict";
-const CACHE = "skylog-v9";
-const SHELL = ["./", "index.html", "style.css?v=9", "script.js?v=9", "map.js?v=9", "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "skylog-v10";
+const SHELL = ["./", "index.html", "style.css?v=10", "script.js?v=10", "map.js?v=10", "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
