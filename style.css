@@ -151,7 +151,18 @@ h1{font-size:clamp(38px,4.6vw,60px);line-height:1.05}
 .sunpath .core{fill:#ffdf9e}
 .sunpath .glow{fill:var(--gold);opacity:.22;transform-box:fill-box;transform-origin:center;animation:glow 2.4s ease-in-out infinite}
 .sunpath .rays{stroke:var(--gold);stroke-width:2;fill:none;animation:turn 12s linear infinite}
-.sunpath .down{opacity:.45}.sunpath .down .rays,.sunpath .down .glow{display:none}
+.sunpath #orb-moon,.night .sunpath #orb-sun,.sunpath .meteor{display:none}
+.night .sunpath #orb-moon{display:inline}
+.sunpath .crescent{fill:#e8eefc}
+.sunpath #orb-moon .glow{fill:#a9bdf5}
+.tile.sun{transition:background-color .6s var(--ease),border-color .6s var(--ease)}
+.tile.sun.night{background:linear-gradient(180deg,#050a1c,#141f45);border-color:rgba(169,189,245,.3)}
+.night .sunpath .trail{stroke:#a9bdf5}
+.night .sunpath .end{fill:#a9bdf5}
+.night .sunpath .sky-fill{fill:url(#moonlight)}
+.night .daylight{color:#c3d1fa}
+.night .sunpath .meteor{display:inline;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;opacity:0;animation:meteor 4.5s ease-in 1.5s infinite}
+@keyframes meteor{0%{opacity:0;transform:translate(20px,-10px)}4%{opacity:1}14%,100%{opacity:0;transform:translate(-60px,32px)}}
 .sunpath .star{fill:#dde6f7;opacity:0}
 .night .sunpath .star{opacity:.8;animation:twinkle 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*400ms)}
 .daylight{color:var(--gold);font-size:13px;min-height:22px}

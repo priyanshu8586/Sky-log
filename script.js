@@ -166,14 +166,16 @@ function sunTile(rise, set) {
     .map(([x, y], i) => `<circle class="star" cx="${x}" cy="${y}" r="1.5" style="--i:${i}"/>`).join("");
   return `<svg class="sunpath" viewBox="0 0 300 116" aria-hidden="true">
     <defs><linearGradient id="daylight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c57a" stop-opacity=".35"/><stop offset="1" stop-color="#f0c57a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="moonlight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fa8e8" stop-opacity=".35"/><stop offset="1" stop-color="#8fa8e8" stop-opacity="0"/></linearGradient>
     <clipPath id="passed"><rect id="passed-rect" x="0" y="0" width="0" height="100"/></clipPath></defs>
-    ${stars}<path class="sky-fill" d="${ARC}Z" clip-path="url(#passed)"/>
+    ${stars}<path class="meteor" d="M232 8l-26 14"/><path class="sky-fill" d="${ARC}Z" clip-path="url(#passed)"/>
     <path class="route" d="${ARC}"/><path class="trail" id="trail" d="${ARC}"/>
     <path class="horizon" d="M6 100h288"/><circle class="end" cx="24" cy="100" r="4"/><circle class="end" cx="276" cy="100" r="4"/>
     <g id="orb-sun"><circle class="glow" r="16"/><g class="rays"><path d="M0-17v5M0 12v5M-17 0h5M12 0h5M-12-12l4 4M8 8l4 4M12-12l-4 4M-8 8l-4 4"/></g><circle class="core" r="8"/></g>
+    <g id="orb-moon"><circle class="glow" r="16"/><path class="crescent" d="M2-11A11 11 0 1 0 11 5 9 9 0 0 1 2-11z"/></g>
   </svg>
   <p class="daylight" id="daylight-left"></p>
-  <div class="suntimes"><span><em>Sunrise</em>${clock(rise)}</span><span><em>Sunset</em>${clock(set)}</span></div>`;
+  <div class="suntimes"><span id="from-time"><em>Sunrise</em>${clock(rise)}</span><span id="to-time"><em>Sunset</em>${clock(set)}</span></div>`;
 }
 
 function playSun() {
@@ -183,16 +185,23 @@ function playSun() {
   const local = offset == null ? data.current.time : new Date(Date.now() + offset * 1000).toISOString();
   const now = minutes(local), rise = minutes(daily.sunrise[0]), set = minutes(daily.sunset[0]);
   const up = now >= rise && now <= set;
-  const target = up ? (now - rise) / (set - rise) : now > set ? 1 : 0;
+  // day: sun goes sunrise to sunset. Night: moon goes sunset to the next sunrise
+  const nextRise = daily.sunrise[1] || daily.sunrise[0];
+  const night = minutes(nextRise) + 1440 - set;
+  const target = up ? (now - rise) / (set - rise) : Math.min(1, ((now - set + 1440) % 1440) / night);
+  const tile = path.closest(".tile");
+  tile.classList.toggle("night", !up);
+  tile.querySelector("h3").textContent = up ? "Sunrise and sunset" : "Night";
+  const label = (id, name, iso) => { $(id).innerHTML = `<em>${name}</em>${clock(iso)}`; };
+  label("from-time", up ? "Sunrise" : "Sunset", up ? daily.sunrise[0] : daily.sunset[0]);
+  label("to-time", up ? "Sunset" : "Sunrise", up ? daily.sunset[0] : nextRise);
   $("daylight-left").textContent = up ? `${lasting(set - now)} of daylight left`
-    : `Sun is down. Sunrise in ${lasting((rise - now + 1440) % 1440)}`;
-  $("orb-sun").classList.toggle("down", !up);
-  path.closest(".tile").classList.toggle("night", !up);
+    : `It is night. Sunrise in ${lasting((minutes(nextRise) - now + 1440) % 1440)}`;
 
   const total = path.getTotalLength();
   const draw = (p) => {
     const point = path.getPointAtLength(total * p);
-    $("orb-sun").setAttribute("transform", `translate(${point.x} ${point.y})`);
+    $(up ? "orb-sun" : "orb-moon").setAttribute("transform", `translate(${point.x} ${point.y})`);
     path.style.strokeDasharray = `${total * p} ${total}`;
     $("passed-rect").setAttribute("width", point.x);
   };
