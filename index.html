@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" hidden>
@@ -79,7 +79,6 @@
         <button type="button" id="locate"><svg><use href="#i-locate"/></svg>Use my location</button>
           <button type="button" id="fav-toggle" aria-expanded="false" aria-controls="fav-drop" aria-label="Favorite places"><svg><use href="#i-heart"/></svg><span id="fav-count" hidden></span></button>
         <ul id="matches" hidden></ul>
-      </div>
         <div id="fav-drop">
           <div class="drop-inner">
             <h2>My favorites</h2>
@@ -90,6 +89,7 @@
             <ul id="drop-countries"></ul>
           </div>
         </div>
+      </div>
         <h1 class="sr">Sky Log weather</h1>
         <div class="hero-body">
           <section class="now" aria-live="polite" aria-label="Current weather">
@@ -204,7 +204,7 @@
 
   <noscript>Sky Log needs JavaScript to load the weather.</noscript>
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="map.js?v=8"></script>
-  <script src="script.js?v=8"></script>
+  <script src="map.js?v=9"></script>
+  <script src="script.js?v=9"></script>
 </body>
 </html>

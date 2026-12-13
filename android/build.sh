@@ -14,6 +14,6 @@ dalvik-exchange --dex --output=build/classes.dex build/classes
 aapt package -f -M AndroidManifest.xml -S res -A build/assets -I "$JAR" -F build/unsigned.apk
 (cd build && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f 4 build/unsigned.apk build/aligned.apk
-apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out build/SkyLog-1.2.0.apk build/aligned.apk
-apksigner verify build/SkyLog-1.2.0.apk
-echo "Built android/build/SkyLog-1.2.0.apk"
+apksigner sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASS --out build/SkyLog-1.2.1.apk build/aligned.apk
+apksigner verify build/SkyLog-1.2.1.apk
+echo "Built android/build/SkyLog-1.2.1.apk"

@@ -384,9 +384,15 @@ function renderDrop() {
 function openDrop(open) {
   if (open) { renderDrop(); $("matches").hidden = true; }
   $("fav-drop").classList.toggle("open", open);
+  document.querySelector(".hero").classList.toggle("menu-open", open);
   $("fav-toggle").setAttribute("aria-expanded", String(open));
 }
 $("fav-toggle").addEventListener("click", () => openDrop($("fav-toggle").getAttribute("aria-expanded") !== "true"));
+
+// a tap anywhere outside the search area closes the menu
+document.addEventListener("click", (event) => {
+  if (!event.composedPath().includes(document.querySelector(".finder"))) openDrop(false);
+});
 
 function renderFavs() {
   $("favs").replaceChildren(...favs.map((p) => chip(p, { icon: "heart", text: p.region || "Saved place" })));
