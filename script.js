@@ -126,6 +126,7 @@ function render() {
   renderDetails();
   renderTip();
   renderTrend();
+  SkyMap.refresh(); // unit changes
 }
 
 function currentHourIndex() {
@@ -335,10 +336,7 @@ function renderFavs() {
 }
 
 function renderMap() {
-  const box = [place.lon - 0.15, place.lat - 0.08, place.lon + 0.15, place.lat + 0.08].map((n) => n.toFixed(3)).join(",");
-  $("frame").src = `https://www.openstreetmap.org/export/embed.html?bbox=${box}&layer=mapnik&marker=${place.lat},${place.lon}`;
-  $("frame").hidden = false;
-  $("no-map").hidden = true;
+  SkyMap.setPlace(place);
 }
 
 $("save-place").addEventListener("click", () => {
@@ -446,6 +444,7 @@ function showScreen() {
   });
   $("matches").hidden = true;
   if (name === "forecast") renderTrend(); // the chart needs a visible width
+  if (name === "map") SkyMap.show();
 }
 window.addEventListener("hashchange", showScreen);
 

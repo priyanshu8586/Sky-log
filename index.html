@@ -14,7 +14,8 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230a111f'/%3E%3Ccircle cx='8' cy='9' r='3' fill='%23f0c57a'/%3E%3Cpath d='M8 2v2M3 5l1.5 1.5M13 5l-1.5 1.5M2 13h12' stroke='%23f0c57a'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" hidden>
@@ -125,12 +126,28 @@
       </div>
     </section>
 
-    <section class="screen" data-screen="map" aria-label="Map" hidden>
-      <h2 class="bar">Map</h2>
-      <div class="content">
-        <p id="no-map" class="muted">The map appears once a place is loaded.</p>
-        <iframe id="frame" title="Map of the selected place" hidden></iframe>
-        <p class="muted small">Map by <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></p>
+    <section class="screen" id="map-screen" data-screen="map" aria-label="Weather map" hidden>
+      <h2 class="bar">Weather map</h2>
+      <div class="chips-row" role="group" aria-label="Weather layer"><button type="button" data-layer="wind" aria-pressed="true">Wind</button><button type="button" data-layer="temp" aria-pressed="false">Temp</button><button type="button" data-layer="rain" aria-pressed="false">Rain</button><button type="button" data-layer="clouds" aria-pressed="false">Clouds</button><button type="button" data-layer="humidity" aria-pressed="false">Humidity</button><button type="button" data-layer="pressure" aria-pressed="false">Pressure</button><button type="button" data-layer="" aria-pressed="false">Map only</button></div>
+      <div class="mapwrap">
+        <div id="leaflet"></div>
+        <div class="map-tools">
+          <button type="button" id="base-toggle">Map type</button>
+          <button type="button" id="recenter" aria-label="Go to my selected place"><svg><use href="#i-locate"/></svg></button>
+        </div>
+        <div id="bases" hidden role="group" aria-label="Map type"><button type="button" data-base="satellite" class="b-satellite"><i></i>Satellite</button><button type="button" data-base="hybrid" class="b-hybrid"><i></i>Hybrid</button><button type="button" data-base="street" class="b-street"><i></i>Street</button><button type="button" data-base="terrain" class="b-terrain"><i></i>Terrain</button><button type="button" data-base="dark" class="b-dark"><i></i>Dark</button></div>
+        <p id="map-note" role="status"></p>
+        <div id="legend" aria-hidden="true"></div>
+        <section id="spot" hidden aria-live="polite">
+          <div class="head"><h3 id="spot-title"></h3><button type="button" id="spot-close" aria-label="Close">✕</button></div>
+          <ul id="spot-data"></ul>
+          <button type="button" id="spot-use">Use this place</button>
+        </section>
+      </div>
+      <div id="timeline">
+        <button type="button" id="play" aria-label="Play the next 24 hours">▶</button>
+        <input type="range" id="hour" min="0" max="23" value="0" aria-label="Forecast hour">
+        <output id="hour-label">Now</output>
       </div>
     </section>
 
@@ -159,7 +176,7 @@
           <p id="install-help" class="muted">To install: open the browser menu and choose “Install app” or “Add to Home screen”.</p>
           <button type="button" id="clear">Clear saved places</button>
         </div>
-        <p class="muted small">Weather and city search by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Readings are model estimates. Your location is sent to Open-Meteo, BigDataCloud and OpenStreetMap to show the weather, place name and map.</p>
+        <p class="muted small">Map tiles by OpenStreetMap, Esri, OpenTopoMap and CARTO, credited on the map. Weather and city search by <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Readings are model estimates. Your location is sent to Open-Meteo, BigDataCloud and the map tile provider to show the weather, place name and map.</p>
       </div>
     </section>
   </main>
@@ -175,6 +192,8 @@
   </dialog>
 
   <noscript>Sky Log needs JavaScript to load the weather.</noscript>
-  <script src="script.js?v=6"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="map.js?v=7"></script>
+  <script src="script.js?v=7"></script>
 </body>
 </html>

@@ -25,7 +25,8 @@ Open the site over HTTPS (for example GitHub Pages), then:
 - Dashboard layout with a hand-drawn scene that follows the live sky (day, night, cloud, rain, snow, storm)
 - Current temperature, feels like and conditions, in °C or °F (wind in km/h or mph)
 - Temperature trend for a day, 7 days or 16 days
-- Favorites, popular cities and a map
+- Favorites and popular cities
+- Weather map with satellite, hybrid, street, terrain and dark views; wind, temperature, rain, cloud, humidity and pressure layers; 24-hour playback and tap-for-details
 - Humidity, wind, gusts, pressure, visibility, UV, air quality, sunrise and sunset
 - 16-day forecast
 - Refreshes every 10 minutes while open
@@ -51,12 +52,14 @@ In the repository, open **Settings > Pages**, choose **Deploy from a branch**, s
 | `style.css` | Styles and sky themes |
 | `script.js` | API calls, rendering and interactions |
 | `manifest.webmanifest`, `icons/` | App name and icons |
+| `map.js` | Weather map |
+| `vendor/leaflet/` | [Leaflet](https://leafletjs.com/) 1.9.4 map library (BSD-2-Clause) |
 | `sw.js` | Offline support |
 
 ## Data and privacy
 
 - Forecast, city search and air quality: [Open-Meteo](https://open-meteo.com/) (free API is for non-commercial use)
 - Place name for your coordinates: [BigDataCloud](https://www.bigdatacloud.com/)
-- Map: [OpenStreetMap](https://www.openstreetmap.org/copyright)
+- Map tiles: OpenStreetMap, Esri World Imagery, OpenTopoMap and CARTO. Each has its own usage terms; check them before commercial use
 
 Your location is sent to these services to fetch the weather. The selected place, favorites and units are saved in your browser. Readings are weather model estimates.
