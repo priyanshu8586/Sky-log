@@ -108,6 +108,7 @@ function render() {
   $("days").replaceChildren(...daily.time.map((date, i) => {
     const [text, dayIcon] = describe(daily.weather_code[i]);
     const li = document.createElement("li");
+    li.style.setProperty("--i", Math.min(i, 8));
     li.innerHTML = `<button type="button" aria-pressed="${i === day}">${icon(dayIcon)}
       <span>${i === 0 ? "Today" : dayName(date, { weekday: "short", day: "numeric" })}</span><small>${text}</small>
       <strong>${degrees(daily.temperature_2m_max[i])}<span>${degrees(daily.temperature_2m_min[i])}</span></strong></button>`;
@@ -130,28 +131,43 @@ function currentHourIndex() {
   return Math.max(0, data.hourly.time.findIndex((t) => t.startsWith(hour)));
 }
 
+// Gauges are drawn from numbers only; pathLength=100 lets --p be a percentage
+const share = (value, max) => Math.round(Math.max(0, Math.min(1, value / max)) * 100);
+const ring = (p) => `<svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="26"/><circle class="fill" cx="32" cy="32" r="26" pathLength="100" style="--p:${p}" transform="rotate(-90 32 32)"/></svg>`;
+const arc = (p, color) => `<svg viewBox="0 0 64 40"><path class="track" d="M6 36a26 26 0 0 1 52 0"/><path class="fill" d="M6 36a26 26 0 0 1 52 0" pathLength="100" style="--p:${p};stroke:${color}"/></svg>`;
+const bar = (p) => `<span class="meter"><i style="--p:${p}%"></i></span>`;
+const dial = (deg) => `<svg viewBox="0 0 64 64"><circle class="track" cx="32" cy="32" r="26"/><g class="needle" style="--deg:${deg}deg"><path d="M32 10l6 22h-12z"/></g><circle class="hub" cx="32" cy="32" r="3"/></svg>`;
+const grade = (value, limits, words) => words[limits.filter((limit) => value > limit).length];
+const minutes = (iso) => Number(iso.slice(11, 13)) * 60 + Number(iso.slice(14, 16));
+
+function sunPath(now, rise, set) {
+  if (!rise || !set) return "";
+  const t = (minutes(now) - minutes(rise)) / (minutes(set) - minutes(rise));
+  const up = t >= 0 && t <= 1;
+  const x = 10 + 180 * t, y = 60 * (1 - t) ** 2 - 40 * t * (1 - t) + 60 * t ** 2;
+  return `<svg class="sunpath" viewBox="0 0 200 70"><path class="track dashed" d="M10 60Q100-20 190 60"/><path class="track" d="M0 60h200"/>${up ? `<circle class="sun" cx="${x}" cy="${y}" r="7"/>` : ""}</svg>`;
+}
+
 function renderDetails() {
   const now = data.current, daily = data.daily;
   const visibility = data.hourly.visibility[currentHourIndex()];
-  const rows = [
-    ["Feels like", degrees(now.apparent_temperature)],
-    ["Humidity", now.relative_humidity_2m + "%"],
-    ["Wind", `${speed(now.wind_speed_10m)} ${compass(now.wind_direction_10m)}`],
-    ["Gusts", speed(now.wind_gusts_10m)],
-    ["UV max today", daily.uv_index_max[0] ?? "Not available"],
-    ["Visibility", visibility == null ? "Not available" : (visibility / 1000).toFixed(1) + " km"],
-    ["Pressure", Math.round(now.surface_pressure) + " hPa"],
-    ["Air quality (US)", air?.current?.us_aqi ?? "Not available"],
-    ["Sunrise", clock(daily.sunrise[0])],
-    ["Sunset", clock(daily.sunset[0])],
+  const aqi = air?.current?.us_aqi, uv = daily.uv_index_max[0];
+  const km = visibility == null ? null : visibility / 1000;
+  // [title, drawing, value, short note, wide]
+  const tiles = [
+    ["Feels like", bar(share(now.apparent_temperature + 10, 60)), degrees(now.apparent_temperature), ""],
+    ["Humidity", ring(share(now.relative_humidity_2m, 100)), now.relative_humidity_2m + "%", ""],
+    // the needle points where the wind is blowing to
+    ["Wind " + compass(now.wind_direction_10m), dial((now.wind_direction_10m + 180) % 360), speed(now.wind_speed_10m), "Gusts " + speed(now.wind_gusts_10m)],
+    ["Air quality", aqi == null ? "" : arc(share(aqi, 300), grade(aqi, [50, 100, 150, 200], ["#6fd08c", "#f0d264", "#f5a35c", "#f0705f", "#c08bd6"])), aqi ?? "--", aqi == null ? "Not available" : grade(aqi, [50, 100, 150, 200, 300], ["Good", "Moderate", "Poor for some", "Unhealthy", "Very unhealthy", "Hazardous"])],
+    ["UV max", uv == null ? "" : arc(share(uv, 11), "#f0c57a"), uv == null ? "--" : Math.round(uv), uv == null ? "Not available" : grade(uv, [2.99, 5.99, 7.99, 10.99], ["Low", "Moderate", "High", "Very high", "Extreme"])],
+    ["Pressure", dial(Math.max(-135, Math.min(135, (now.surface_pressure - 1013) * 4))), Math.round(now.surface_pressure), "hPa"],
+    ["Visibility", km == null ? "" : bar(share(km, 20)), km == null ? "--" : km.toFixed(1) + " km", ""],
+    ["Rain today", ring(daily.precipitation_probability_max[0] ?? 0), (daily.precipitation_probability_max[0] ?? 0) + "%", "Chance"],
+    ["Sun", sunPath(now.time, daily.sunrise[0], daily.sunset[0]), "", `<span>Rise ${clock(daily.sunrise[0])}</span><span>Set ${clock(daily.sunset[0])}</span>`, true],
   ];
-  $("details").replaceChildren(...rows.map(([name, value]) => {
-    const row = document.createElement("div");
-    const dt = document.createElement("dt"), dd = document.createElement("dd");
-    dt.textContent = name; dd.textContent = value;
-    row.append(dt, dd);
-    return row;
-  }));
+  $("details").innerHTML = tiles.map(([title, drawing, value, note, wide], i) =>
+    `<li class="tile${wide ? " wide" : ""}" style="--i:${i}"><h3>${title}</h3>${drawing}<strong>${value}</strong><small>${note}</small></li>`).join("");
 }
 
 function renderTip() {
@@ -172,7 +188,7 @@ const H = 200, LEFT = 36, RIGHT = 12, TOP = 16, BOTTOM = 28;
 let width = 600, yAt = () => 0;
 const xAt = (i) => LEFT + i * (width - LEFT - RIGHT) / Math.max(1, points.length - 1);
 
-function renderTrend() {
+function renderTrend(animate = true) {
   if (!data) return;
   all("[data-range]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.range === range)));
   if (range === "day") {
@@ -207,10 +223,10 @@ function renderTrend() {
   const line = points.map((p, i) => `${xAt(i)},${yAt(p.temp)}`).join(" ");
   const every = Math.max(1, Math.ceil(points.length / (width / 72)));
   const labels = points.map((p, i) => (i % every ? "" : `<text x="${xAt(i)}" y="${H - 6}" text-anchor="${i ? "middle" : "start"}">${p.label}</text>`)).join("");
-  $("chart").innerHTML = `<svg viewBox="0 0 ${width} ${H}" aria-hidden="true">
+  $("chart").innerHTML = `<svg class="${animate ? "draw" : ""}" viewBox="0 0 ${width} ${H}" aria-hidden="true">
     <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c57a" stop-opacity=".45"/><stop offset="1" stop-color="#f0c57a" stop-opacity="0"/></linearGradient></defs>
     ${grid}<polygon class="area" points="${xAt(0)},${H - BOTTOM} ${line} ${xAt(points.length - 1)},${H - BOTTOM}"/>
-    <polyline class="curve" points="${line}"/>${labels}
+    <polyline class="curve" pathLength="1" points="${line}"/>${labels}
     <line class="cur" id="cur" y1="${TOP}" y2="${H - BOTTOM}"/><circle class="pt" id="pt" r="5"/></svg>`;
   select(selected);
 }
@@ -410,7 +426,7 @@ $("unit").addEventListener("change", () => { unit = $("unit").value; store("unit
 $("wind-unit").addEventListener("change", () => { windUnit = $("wind-unit").value; store("windUnit", windUnit); render(); });
 $("clear").addEventListener("click", () => { favs = []; store("favs", favs); renderFavs(); });
 
-window.addEventListener("resize", renderTrend);
+window.addEventListener("resize", () => { if ($("chart").clientWidth && $("chart").clientWidth !== width) renderTrend(false); });
 function refreshIfStale() {
   if (place && !document.hidden && Date.now() - fetchedAt >= REFRESH_MS) {
     showPlace(place, true);

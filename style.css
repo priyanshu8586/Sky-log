@@ -61,7 +61,7 @@ main{position:relative;height:100%;min-height:0;overflow:hidden}
 .screen{height:100%;overflow-y:auto;overscroll-behavior:contain}
 .screen>.content{padding-bottom:64px}
 .screen:not([data-screen=home])>.content{margin-top:0;padding-top:16px;align-content:start}
-.bar{position:sticky;top:0;z-index:4;padding:calc(16px + env(safe-area-inset-top)) 32px 14px;background:rgba(7,13,25,.96);border-bottom:1px solid var(--line);font-size:26px}
+.bar{position:sticky;top:0;z-index:4;isolation:isolate;padding:calc(16px + env(safe-area-inset-top)) 32px 14px;background:var(--bg);border-bottom:1px solid var(--line);font-size:26px}
 [data-screen=map]{display:flex;flex-direction:column}
 [data-screen=map]>.content{flex:1;display:flex;flex-direction:column;gap:8px;padding-bottom:12px}
 .rows{display:grid;gap:14px;max-width:460px}
@@ -109,9 +109,23 @@ h1{font-size:clamp(38px,4.6vw,60px);line-height:1.05}
 #chart .pt{fill:var(--gold)}
 #chart .cur{stroke:var(--text2);stroke-width:1}
 #chart text{fill:var(--muted);font-size:11px}
-dl div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
-dt{color:var(--text2)}
-dd{font-variant-numeric:tabular-nums;text-align:right}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:14px 10px;border:1px solid var(--line);border-radius:16px;background:#111c31;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i)*60ms)}
+.tile.wide{grid-column:1/-1}
+.tile h3{font-size:12px;font-weight:500;color:var(--muted)}
+.tile strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile small{color:var(--text2);font-size:12px;display:flex;gap:24px}
+.tile svg{width:72px;height:64px;stroke:none}
+.tile .track{fill:none;stroke:var(--line);stroke-width:6}
+.tile .fill{fill:none;stroke:var(--gold);stroke-width:6;stroke-dasharray:var(--p) 100;animation:gauge 1.1s var(--ease) both;animation-delay:.2s}
+.tile .needle{fill:var(--gold);transform-origin:32px 32px;transform:rotate(var(--deg));animation:spin 1.2s var(--ease) both,sway 3s ease-in-out 1.2s infinite}
+.tile .hub{fill:var(--text)}
+.tile .sunpath{width:100%;max-width:320px;height:96px;overflow:visible}
+.tile .sunpath .track{stroke-width:1.5}
+.tile .dashed{stroke-dasharray:4 5}
+.tile .sun{fill:var(--gold);transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-in-out infinite}
+.meter{width:100%;max-width:96px;height:10px;margin:27px 0;border-radius:8px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:var(--p);border-radius:8px;background:linear-gradient(90deg,#7fb2e8,var(--gold));animation:grow 1.1s var(--ease) both;animation-delay:.2s}
 .tip{display:flex;flex-direction:column;justify-content:flex-end;min-height:150px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 170'%3E%3Crect width='200' height='170' fill='%231d3558'/%3E%3Ccircle cx='146' cy='48' r='15' fill='%23f0c57a'/%3E%3Cpath d='M0 122 48 56l30 38 32-52 46 70 20-24 24 30v52H0z' fill='%23324a70'/%3E%3Cpath d='M0 140 40 104l40 34 42-42 44 46 34-24v52H0z' fill='%23152440'/%3E%3Cpath d='M0 146h200v24H0z' fill='%230d1626'/%3E%3C/svg%3E") right bottom/auto 100% no-repeat,#1d3558}
 #tip{font-size:22px;line-height:28px;max-width:62%}
 
@@ -144,4 +158,36 @@ dialog form{display:grid;gap:16px}
   .bar{padding-left:16px}
   .arrow{display:none}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* motion: the sky moves with the weather, content rises in, gauges fill */
+.clouds{animation:drift 18s ease-in-out infinite alternate}
+.orb{transform-box:fill-box;transform-origin:center;animation:pulse 6s ease-in-out infinite}
+.lights{animation:twinkle 3s ease-in-out infinite}
+.glint{stroke-dasharray:40 18;animation:shimmer 3s linear infinite}
+[data-sky=rain] .rain,[data-sky=storm] .rain{animation:fall .8s linear infinite}
+[data-sky=snow] .snow{animation:flutter 3.5s linear infinite}
+[data-sky=storm] .far{animation:flash 5s linear infinite}
+#now-icon{animation:float 4s ease-in-out infinite}
+#days button[aria-pressed=true] svg{animation:float 3s ease-in-out infinite}
+.now,.tip{animation:rise .6s var(--ease) both}
+.screen:not([data-screen=map]) .panel{animation:rise .5s var(--ease) both}
+#days li{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i)*60ms)}
+.draw .curve{stroke-dasharray:1;animation:line 1.4s var(--ease) both}
+.draw .area{animation:fadein 1s ease .6s both}
+.side a[aria-current=page] svg{animation:pop .45s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes gauge{from{stroke-dasharray:0 100}}
+@keyframes grow{from{width:0}}
+@keyframes spin{from{transform:rotate(0)}}
+@keyframes sway{25%{transform:rotate(calc(var(--deg) + 6deg))}75%{transform:rotate(calc(var(--deg) - 6deg))}}
+@keyframes pulse{50%{transform:scale(1.12)}}
+@keyframes float{50%{transform:translateY(-5px)}}
+@keyframes drift{from{transform:translateX(-50px)}to{transform:translateX(60px)}}
+@keyframes twinkle{50%{opacity:.45}}
+@keyframes shimmer{to{stroke-dashoffset:-58}}
+@keyframes fall{from{transform:translate(12px,-40px);opacity:0}30%{opacity:.6}to{transform:translate(-24px,80px);opacity:0}}
+@keyframes flutter{from{transform:translate(0,-30px);opacity:0}30%{opacity:.9}50%{transform:translate(14px,20px)}to{transform:translate(-6px,70px);opacity:0}}
+@keyframes flash{0%,92%,96%,100%{filter:none}94%{filter:brightness(2.4)}}
+@keyframes line{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fadein{from{opacity:0}}
+@keyframes pop{40%{transform:translateY(-4px) scale(1.2)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
