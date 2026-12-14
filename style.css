@@ -165,6 +165,7 @@ h1{font-size:clamp(38px,4.6vw,60px);line-height:1.05}
 @keyframes meteor{0%{opacity:0;transform:translate(20px,-10px)}4%{opacity:1}14%,100%{opacity:0;transform:translate(-60px,32px)}}
 .sunpath .star{fill:#dde6f7;opacity:0}
 .night .sunpath .star{opacity:.8;animation:twinkle 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*400ms)}
+.theretime{font-size:16px;font-weight:600}
 .daylight{color:var(--gold);font-size:13px;min-height:22px}
 .suntimes{display:flex;justify-content:space-between;width:100%;max-width:420px}
 .suntimes span{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}

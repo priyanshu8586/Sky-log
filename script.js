@@ -174,6 +174,7 @@ function sunTile(rise, set) {
     <g id="orb-sun"><circle class="glow" r="16"/><g class="rays"><path d="M0-17v5M0 12v5M-17 0h5M12 0h5M-12-12l4 4M8 8l4 4M12-12l-4 4M-8 8l-4 4"/></g><circle class="core" r="8"/></g>
     <g id="orb-moon"><circle class="glow" r="16"/><path class="crescent" d="M2-11A11 11 0 1 0 11 5 9 9 0 0 1 2-11z"/></g>
   </svg>
+  <p class="theretime" id="there-time"></p>
   <p class="daylight" id="daylight-left"></p>
   <div class="suntimes"><span id="from-time"><em>Sunrise</em>${clock(rise)}</span><span id="to-time"><em>Sunset</em>${clock(set)}</span></div>`;
 }
@@ -195,6 +196,8 @@ function playSun() {
   const label = (id, name, iso) => { $(id).innerHTML = `<em>${name}</em>${clock(iso)}`; };
   label("from-time", up ? "Sunrise" : "Sunset", up ? daily.sunrise[0] : daily.sunset[0]);
   label("to-time", up ? "Sunset" : "Sunrise", up ? daily.sunset[0] : nextRise);
+  // the place's own clock, which can differ a lot from the phone's
+  $("there-time").textContent = `Time in ${place.name} now: ${time12(now)}`;
   $("daylight-left").textContent = up ? `${lasting(set - now)} of daylight left`
     : `It is night. Sunrise in ${lasting((minutes(nextRise) - now + 1440) % 1440)}`;
 
